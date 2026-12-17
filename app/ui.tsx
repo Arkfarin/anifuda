@@ -3,7 +3,7 @@ import {useEffect,useState,useRef} from 'react'
 import type {CSSProperties,FormEvent,ReactNode} from 'react'
 import {
   DrawingPinIcon,DrawingPinFilledIcon,ColumnsIcon,ArrowLeftIcon,CalendarIcon, PersonIcon, GitHubLogoIcon, CheckIcon, ChevronDownIcon, Cross2Icon,
-  GlobeIcon, LockClosedIcon, MagnifyingGlassIcon, MixerHorizontalIcon, ReloadIcon, Share1Icon
+  ArrowTopRightIcon, GlobeIcon, LockClosedIcon, MagnifyingGlassIcon, MixerHorizontalIcon, ReloadIcon, Share1Icon
 } from '@radix-ui/react-icons'
 import {address,browse,defaultProfileId,idOf,metrics,profileParam,quantity,settings,shortDate,value} from '@/lib/profile'
 import type {Options,Profile,Title,Language} from '@/lib/profile'
@@ -89,6 +89,9 @@ function ProfileView({p,o,select,pinned,togglePin,pinFailed}:ViewProps){
         {!p.private&&!p.hideStats&&<button className="subtle" aria-expanded={comparing} onClick={()=>compare(!comparing)}>
           {comparing?<ArrowLeftIcon/>:<ColumnsIcon/>}{comparing?ru?'К профилю':'Back to profile':ru?'Сравнить':'Compare'}
         </button>}
+        <a className="subtle" href={`https://anixart-app.com/profile/${p.id}`} target="_blank" rel="noreferrer">
+          {ru?'Открыть в Anixart':'Open in Anixart'}<ArrowTopRightIcon/>
+        </a>
       </div>
       {pinFailed&&<small role="alert">{ru?'Браузер запретил сохранять настройки':'Browser storage is unavailable'}</small>}
     </ProfileHeader>
