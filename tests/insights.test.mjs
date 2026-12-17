@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {Resvg} from '@resvg/resvg-js'
 import {createElement} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
@@ -166,4 +167,32 @@ test('profile QR is a self-contained square with a four-module white margin',()=
   assert.ok(!svg.includes('href='))
   assert.match(svg,/M64,64h16/)
   assert.notEqual(svg,profileQR(url.replace('1932711','1096819')).svg)
+})
+const logo=readFileSync(new URL('../public/favicon.svg',import.meta.url),'utf8')
+const signature={login:'A<&>B',id:'1234567',light:false,accent:'ff5833',logo}
+const shareURL='https://example.org/profile-card/?profile='+signature.id
+test('QR export includes the signature, protects the quiet zone and escapes profile text',()=>{
+  const {svg,side,height}=profileQR(shareURL,signature)
+  const image=new Resvg(svg).render()
+  assert.equal(image.width,side)
+  assert.equal(image.height,height)
+  assert.equal(height,Math.round(side*394/320))
+  assert.match(svg,/A&lt;&amp;&gt;B/)
+  assert.match(svg,/ID 1234567/)
+  assert.doesNotMatch(svg,/href=|<image/)
+  const pixels=image.pixels
+  for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+    if(Math.min(x,y,side-1-x,side-1-y)<64&&pixels[(y*side+x)*4]!==255)
+      assert.fail('Non-white pixel in the quiet zone at '+x+','+y)
+  }
+})
+test('QR logo moves out of dense codes, honours branding and stays visible on white',()=>{
+  const short=profileQR(shareURL,{...signature,accent:'ffffff'}).svg
+  const dense=profileQR(shareURL+'&theme=light&lang=en&accent=000000&animated=false',signature).svg
+  const plain=profileQR(shareURL,{...signature,logo:undefined,login:'Я'.repeat(45)}).svg
+  assert.match(short,/<svg x="[^"]+" y="[^"]+"[^>]*><path fill="(?!#fff)/)
+  assert.ok(short.indexOf('<svg x=')<short.indexOf('<g transform='))
+  assert.ok(dense.indexOf('<svg x=')>dense.indexOf('<g transform='))
+  assert.doesNotMatch(plain,/<svg x=|<tspan/)
+  assert.match(plain,/Я…/)
 })
