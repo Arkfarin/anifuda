@@ -8,7 +8,7 @@ const client = normalizePath(fileURLToPath(import.meta.resolve('anixapi/dist/cli
 const endpoints = fileURLToPath(new URL('./build/endpoints.ts', import.meta.url))
 
 export default defineConfig({
-  base: '/',
+  base: '/anifuda/',
   define: {'import.meta.env.ANIFUDA_LOGO': JSON.stringify(readFileSync('public/favicon.svg','utf8'))},
   plugins: [react(),seo(),{
     name: 'anifuda-public-endpoints',
