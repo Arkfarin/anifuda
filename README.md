@@ -1,19 +1,21 @@
 # AniFuda
 
-AniFuda — визитная карточка вашего профиля Anixart. Делитесь библиотекой, оценками и статистикой просмотров по одной ссылке. Вкладки «Обзор», «Библиотека» и «Оценки» доступны в браузере. По умолчанию открывается профиль 1096819. Чтобы открыть другой профиль, введите числовой ID этого профиля.
+AniFuda turns your Anixart profile into a shareable card. One link gives people access to your anime library, ratings, and viewing stats through the **Overview**, **Library**, and **Ratings** tabs.
 
-Статическая сборка на React и Vite использует [anixapi](https://github.com/Maks1mio/anixapi) 0.4.3. Браузер запрашивает публичные данные напрямую у Anixart. Для просмотра нужны интернет и доступ к API. Ключи, аккаунт, база и собственный сервер приложений не нужны.
+By default, AniFuda opens the demo profile (`1096819`). To open another profile, enter its numeric Anixart ID.
 
-## Разработка
+AniFuda is a static React app built with Vite. It uses [anixapi](https://github.com/Maks1mio/anixapi) 0.4.3 to fetch public data directly from Anixart in your browser. You need an internet connection and access to the Anixart API. You can use AniFuda without an account, API key, database, or backend of your own.
 
-Для сборки подойдёт Node.js 22.13+ с npm.
+## Development
+
+Use Node.js 22.13 or later with npm. Install the dependencies and start the development server.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Проверки и локальный просмотр готовой версии
+Run the tests, build the app, and preview the production build locally.
 
 ```sh
 npm test
@@ -21,61 +23,66 @@ npm run build
 npm run preview
 ```
 
-## Поиск и превью ссылок
+## Search and link previews
 
-Сборка берёт публичный адрес из `SITE_URL` или поля `homepage` в `package.json`. Укажите точный URL с путём проекта. Для собственного домена команду можно запустить так.
+The build uses `SITE_URL` as the public URL and falls back to the `homepage` field in `package.json`. Include the full path where you plan to host the app. For example, if you serve AniFuda under `/anifuda/`, build it with the following command.
 
 ```sh
 SITE_URL=https://example.org/anifuda/ npm run build
 ```
 
-При сборке Vite добавляет в HTML заголовок, описание, каноническую ссылку, Open Graph, Twitter Card и JSON-LD. Обложка `og.png` размером 1200 × 630 создаётся из названия, шрифта и логотипа проекта. У всех ссылок на профили одно превью сервиса. Данные владельца загружаются в браузере.
+At build time, Vite adds the page title, description, canonical URL, Open Graph and Twitter Card tags, and JSON-LD to the HTML. It also generates a 1200 × 630 image (`og.png`) using the project name, typeface, and logo. All profile links share the same preview because the browser loads profile data after the page opens.
 
-В карте сайта указана только главная. Параметры оформления, профили и виджеты в неё не входят. После публикации можно подтвердить сайт в Google Search Console и Яндекс Вебмастере и указать адрес `sitemap.xml`. Поисковые роботы читают `robots.txt` из корня домена.
+The sitemap lists only the home page. It excludes individual profiles, widgets, and URLs with appearance settings. After publishing, you can verify the site in Google Search Console and Yandex Webmaster and submit the URL of `sitemap.xml`. Search engines look for `robots.txt` at the root of the domain.
 
-## Ссылки и встраивание
+## Links and embeds
 
-- `?profile=1932711` открывает профиль по ID.
-- `?profile=1932711&lang=en` открывает тот же профиль с английским интерфейсом.
-- `?profile=1096819&view=compact` открывает виджет. Есть также режим `minimal`.
-- Поддерживаются `theme=dark|light|oled|auto`, `accent=ff5833`, `animated=false`, `transparent=true` и `branding=false`.
+| Query string | What it opens |
+| --- | --- |
+| `?profile=1932711` | A profile by ID |
+| `?profile=1932711&lang=en` | The same profile with the English interface |
+| `?profile=1096819&view=compact` | A compact widget. Use `view=minimal` for the smaller layout. |
 
-В меню «Поделиться» четыре вкладки.
+You can also set `theme=dark|light|oled|auto`, `accent=ff5833`, `animated=false`, `transparent=true`, and `branding=false`.
 
-- **Ссылка** открывает отправку в WhatsApp, Telegram, VK, Facebook или X. Если доступно системное меню отправки, его можно вызвать через «Ещё». В остальных браузерах есть отправка по почте. Ссылку на профиль можно скопировать отдельно.
-- **Виджет** показывает компактную или минимальную версию и даёт готовый код iframe. Данные загружаются при открытии.
-- **Карточка** сохраняет текущую статистику в SVG или PNG. Если CDN не разрешает экспорт аватара через canvas, на карточке появляется первая буква ника.
-- **QR-код** ведёт на эту же визитку с выбранными языком и оформлением. В PNG сохраняются ник, ID, тема и цвет акцента. Код создаётся локально с помощью `uqr`. Если в центре есть служебный узор, логотип смещается в подпись. Его можно отключить в настройках оформления.
+The **Share** menu has four tabs.
 
-## Закрепление и сравнение
+- **Link** lets you copy the profile URL or share it via WhatsApp, Telegram, VK, Facebook, or X. Select **More** to open your device’s share menu. If your browser doesn’t support it, you’ll see **Email** instead.
+- **Widget** previews the compact or minimal layout and provides an iframe snippet you can paste into your site. The widget loads current data each time it opens.
+- **Card** saves a snapshot of the current stats as SVG or PNG. If the image CDN blocks canvas access to the avatar, the card uses the first letter of the username.
+- **QR code** links to the profile with the selected language and appearance settings. The PNG includes the username and ID and uses the selected theme and accent color. AniFuda generates the code locally with `uqr`. If the logo would cover an alignment pattern in the center, it moves to the caption. To hide it, turn off **Card logo** under **Appearance**.
 
-«Закрепить» сохраняет числовой ID в `localStorage` браузера. Без параметра `profile` на главной открывается закреплённый профиль. Прямые ссылки всегда открывают указанный ID. Виджеты не используют закрепление. «Открепить» возвращает на главную демопрофиль 1096819.
+## Pinning and comparing profiles
 
-Нажмите «Сравнить» и введите ID второго пользователя. На странице другого пользователя поле сразу подставляет ваш закреплённый ID. Для сравнения нужны два разных профиля с открытой статистикой.
+Select **Pin profile** to save a numeric ID in your browser’s `localStorage`. The home page opens the pinned profile whenever the URL omits `profile`. Direct links always open the specified profile, and widgets ignore the pinned ID. Select **Unpin** to restore the demo profile (`1096819`) as the default.
 
-- «Оценки» сопоставляет релизы по ID и показывает, где оценки совпали или разошлись. За каждый общий тайтл начисляется 100% минус 25 процентных пунктов за каждую звезду разницы. Близость оценок равна среднему этих значений, округлённому до целого процента. Без общих оценок показатель остаётся пустым.
-- «Вся библиотека» загружает пять списков каждого профиля по запросу. В таблице виден статус каждого общего тайтла у обоих пользователей. Фильтр «Оба просмотрели» оставляет только совместно завершённые тайтлы.
+Select **Compare** and enter a second profile ID. When you visit someone else’s profile, AniFuda fills in your pinned ID for you. Both profiles must have public stats and different IDs.
 
-## Активность и оценки
+- **Ratings** matches titles by release ID and shows where the two users agree or differ. Each title both users rated starts at 100% and loses 25 percentage points for each star of difference. **Rating similarity** is the average of those scores, rounded to the nearest whole percent. If the users haven’t rated any of the same titles, AniFuda shows a dash.
+- **Full library** loads all five lists for each profile on demand. The table shows each user’s status for every shared title. Select **Both completed** to see only titles both users finished.
 
-В «Обзоре» переключайтесь между графиком за 7 или 30 дней и календарём. Календарь охватывает период из `watch_dynamics`. Столбец соответствует неделе с понедельника. Пустая ячейка с пунктирной границей означает, что за день нет данных. Сплошная серая ячейка означает ноль эпизодов. Нажмите на день или выберите его стрелками, чтобы увидеть дату и число эпизодов.
+## Activity and ratings
 
-Вкладка «Оценки» показывает среднюю оценку и распределение от одной до пяти звёзд после загрузки всех страниц. Нажмите на строку диаграммы, чтобы отфильтровать тайтлы, и на «Все оценки», чтобы сбросить фильтр.
+In **Overview**, switch between the 7-day chart, the 30-day chart, and **Calendar**. The calendar covers the period returned in `watch_dynamics`. Each column represents a week starting on Monday. A dashed outline means there’s no data for that day. A solid gray cell means the user watched zero episodes. Select a day with the mouse or arrow keys to see its date and episode count.
 
-Для сверки библиотек и анализа оценок большие списки загружаются постранично. При переключении разделов запросы отменяются. Полученные страницы остаются в памяти только на время работы с открытым профилем. После ошибки можно продолжить загрузку кнопкой «Повторить».
+Once all pages have loaded, **Ratings** shows the average rating and the distribution of ratings from one to five stars. Select a row in the chart to filter titles by rating. Select **All ratings** to clear the filter.
 
-## Недавние просмотры
+AniFuda loads large lists one page at a time for library comparisons and rating analysis. Switching sections cancels pending requests. Loaded pages stay in memory only while the profile is open. If a request fails, select **Retry** to resume from the last successful page.
 
-«ДОСМОТРЕЛ» означает, что владелец профиля добавил тайтл в «Просмотрено». Если Anixart не передаёт статус в истории, сайт сверяет ID тайтла с публичными списками профиля. Для остальных тайтлов «СОВСЕМ НЕДАВНО» показывается первые пять минут. Затем время отображается в полных минутах, часах или днях. После одного календарного месяца появляется «Давно». Если в следующем месяце нужного числа нет, отсчёт заканчивается в последний день месяца в то же время по UTC. Надписи обновляются автоматически.
+## Recently watched
 
-Под временем просмотра сайт показывает последнюю просмотренную серию из `last_view_episode.name`. Если названия нет, используется положительный номер из `position`. Для фильмов, записей «Смотреть онлайн» и тайтлов с плашкой «ДОСМОТРЕЛ» строка с серией скрыта.
+**COMPLETED** means the profile owner marked a title as **Completed**. If Anixart omits the status from the watch history, AniFuda checks the title’s ID against the profile’s public lists.
 
-## Медиа
+For other titles, **JUST WATCHED** appears for the first five minutes. The label then shows the elapsed time in whole minutes, hours, or days. After one calendar month, it changes to **A long time ago**. If the next month has no matching date, the cutoff falls on its last day at the same UTC time. Labels update automatically.
 
-Обложка берётся из публичного канала профиля. Если ответ содержит только его идентификатор, сайт загружает данные канала отдельно. При отсутствии баннера используется доступный фон темы. Фото и постеры загружаются с зеркала Anixart с резервным переходом на основной адрес.
+Below the timestamp, AniFuda shows the last episode watched using `last_view_episode.name`. If the name is missing, it uses the episode’s `position` when that value is positive. It hides the episode line for movies, entries labeled “Watch online,” and titles marked **COMPLETED**.
 
-В профиле и виджете показывается статичное изображение из `badge.image_preview_url`. Если в старом ответе API нет превью, сайт использует доступное изображение того же значка. Браузер получает адрес при загрузке профиля. Новые и изменённые значки отображаются без повторной сборки и публикации сайта.
+## Media
 
-Иконки интерфейса берутся из Radix Icons и Simple Icons. Изображения и значки принадлежат их правообладателям.
+The profile banner comes from the profile’s public channel. If the response contains only the channel ID, AniFuda fetches the channel details separately. If the channel has no banner, AniFuda uses the theme background when available. Avatars and posters load from an Anixart mirror, with the original URL as a fallback.
 
-AniFuda — независимый проект. Он не связан с Anixart и командой разработчиков SwiftSoft Team. [Source Code](https://github.com/arkfarin/anifuda)
+Profiles and widgets display the static image from `badge.image_preview_url`. If an older API response lacks a preview, AniFuda uses another available image for the same badge. The browser retrieves the URL when it loads the profile, so new and updated badges appear without a rebuild or redeployment.
+
+Interface icons come from Radix Icons and Simple Icons. Images and badges belong to their respective rights holders.
+
+AniFuda is an independent project. It is not affiliated with Anixart or its developers, SwiftSoft Team. [Source code](https://github.com/arkfarin/anifuda)
