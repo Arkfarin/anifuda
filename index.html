@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru" prefix="og: https://ogp.me/ns#">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <meta name="application-name" content="{{brand}}" />
+    <meta name="robots" content="{{policy}}" />
+    <link rel="canonical" href="{{url}}" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="{{brand}}" />
+    <meta property="og:locale" content="ru_RU" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{description}}" />
+    <meta property="og:url" content="{{url}}" />
+    <meta property="og:image" content="{{image}}" />
+    <meta property="og:image:width" content="{{width}}" />
+    <meta property="og:image:height" content="{{height}}" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:alt" content="{{alt}}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="{{title}}" />
+    <meta name="twitter:description" content="{{description}}" />
+    <meta name="twitter:image" content="{{image}}" />
+    <meta name="twitter:image:alt" content="{{alt}}" />
+    <script type="application/ld+json">{{graph}}</script>
+    <link rel="preconnect" href="https://api-s.anixsekai.com" crossorigin />
+    <link rel="preconnect" href="https://mirror-s.anixmirai.com" />
+    <link rel="preconnect" href="https://mirror-s3.anixmirai.com" />
+    <style>
+      .intro { background:#0a0a0a; color:#fafafa; min-height:100vh; padding:48px 7vw; font:1rem/1.55 system-ui,sans-serif }
+      .intro p { max-width:62ch; margin-top:1em; color:#bdbdbd }
+    </style>
+  </head>
+  <body style="margin:0">
+    <div id="root">
+      <div class="intro">
+        <h1>{{title}}</h1>
+        <p>{{description}}</p>
+        <p>{{disclaimer}}</p>
+        <noscript><p>Чтобы найти профиль и открыть визитку, включите JavaScript.</p></noscript>
+      </div>
+    </div>
+    <script type="module" src="./app/main.tsx"></script>
+  </body>
+</html>

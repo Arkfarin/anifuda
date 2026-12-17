@@ -1,0 +1,36 @@
+import {useEffect,useState} from 'react'
+import type {Badge} from '@/lib/profile'
+import {imageSource} from '@/lib/media'
+
+type PictureProps={src:string,alt?:string,fallback:React.ReactNode,priority?:boolean,failed?:()=>void}
+
+export function Picture({src,...props}:PictureProps){
+  return src?<Media key={src} src={src} {...props}/>:<>{props.fallback}</>
+}
+function Media({src,alt='',fallback,priority,failed}:PictureProps){
+  const [path,setPath]=useState(imageSource(src))
+  const [ready,loaded]=useState(false)
+  useEffect(()=>{
+    if(!path||ready||!priority)return
+    const timer=setTimeout(()=>{
+      if(path!==src)setPath(src)
+      else{setPath('');failed?.()}
+    },path===src?25000:12000)
+    return ()=>clearTimeout(timer)
+  },[path,ready,priority,src,failed])
+  if(!path)return <>{fallback}</>
+  return <>
+    {!ready&&<span className="skeleton fill" aria-hidden/>}
+    <img key={path} src={path} alt={alt} referrerPolicy="no-referrer" decoding="async" loading={priority?'eager':'lazy'}
+      fetchPriority={priority?'high':'auto'} style={{opacity:ready?1:0}}
+      onLoad={()=>loaded(true)} onError={()=>{
+        if(path!==src)setPath(src)
+        else{setPath('');failed?.()}
+      }}/>
+  </>
+}
+export function BadgeIcon({badge}:{badge:Badge}){
+  return <span className="profileBadge" role="img" aria-label={badge.name||'Anixart'} title={[badge.name,badge.description].filter(Boolean).join(' — ')}>
+    <Picture src={badge.image} priority fallback={null}/>
+  </span>
+}
