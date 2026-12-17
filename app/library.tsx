@@ -2,15 +2,12 @@
 import {useState,useEffect,useRef} from 'react'
 import {CheckIcon,ImageIcon,StarIcon,StarFilledIcon,ReloadIcon} from '@radix-ui/react-icons'
 import {listing} from '@/lib/api'
+import {translateGenre,translateGenres} from '@/lib/genres'
 import {resolveCompletions,watchLabel,type WatchLabel} from '@/lib/recent'
 import {Picture} from './media'
 import type {Title,Profile,Language,ListResult} from '@/lib/profile'
 import {order,value} from '@/lib/profile'
 import {Empty,eps,sections} from './charts'
-const words:Record<string,string>={'Сёнен':'Shonen','Сёнэн':'Shonen','Сэйнэн':'Seinen','Сёдзё':'Shojo','Фэнтези':'Fantasy','Экшен':'Action','Приключения':'Adventure','Драма':'Drama','Романтика':'Romance','Магия':'Magic','Сверхъестественное':'Supernatural','Школа':'School','Космос':'Space','Повседневность':'Slice of life','Фантастика':'Sci-fi','Меха':'Mecha','Комедия':'Comedy','Исекай':'Isekai','Триллер':'Thriller','Детектив':'Mystery','Исторический':'Historical','Психологическое':'Psychological','Музыка':'Music','Спорт':'Sports'}
-function translate(s:string){
-  return s.split(', ').map(t=>words[t.charAt(0).toUpperCase()+t.slice(1)]||t).join(', ')
-}
 type Props={p:Profile,l:Language}
 type Select={select:(item:Title)=>void}
 export function Shelves({items,l,select,labels}:{items:Title[],l:Language,labels?:(WatchLabel|null)[]}&Select){
@@ -28,7 +25,7 @@ export function TitleView({item,l}:{item:Title,l:Language}){
   return <div className="detail">
     <span className="frame"><Picture src={item.image} fallback={<ImageIcon/>}/></span>
     <div><h3>{item[l]}</h3><p>{[item.year,item.episodes?item.episodes+' '+eps(item.episodes,l):''].filter(Boolean).join(' · ')}</p>
-    <p>{ru?item.genres:translate(item.genres)}</p>
+    <p>{ru?item.genres:translateGenres(item.genres)}</p>
     {!!item.score&&item.score<=5&&<p className="stars" aria-label={String(item.score)+'/5'}>{[1,2,3,4,5].map(i=>i<=(item.score??0)?<StarFilledIcon key={i}/>:<StarIcon key={i}/>)}</p>}
     <a className="primary" href={'https://anixart-app.com/release/'+item.id} rel="noreferrer" target="_blank">Anixart</a></div>
   </div>
@@ -107,7 +104,7 @@ export function Taste({p,l}:Props){
   if(!rows.length)return null
   return <section className="prefs"><h2>{ru?'Предпочтения':'Preferences'}</h2>
     <ul className="bars">{rows.map(({name,percentage,category},i)=><li key={i}>
-      <span>{ru?name.charAt(0).toUpperCase()+name.slice(1):translate(name)}<small>{category}</small></span>
+      <span>{ru?name.charAt(0).toUpperCase()+name.slice(1):translateGenre(name)}<small>{category}</small></span>
       <div className="track"><i style={{width:Math.min(100,percentage)+'%'}}/></div><b>{value(percentage,l)}%</b>
     </li>)}</ul>
   </section>

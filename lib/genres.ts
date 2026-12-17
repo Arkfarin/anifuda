@@ -1,0 +1,100 @@
+// Anixart uses the same Russian labels in release genres and profile preferences.
+const translations = {
+  'авангард': 'Avant-Garde',
+  'антропоморфизм': 'Anthropomorphic',
+  'боевые искусства': 'Martial Arts',
+  'вампиры': 'Vampires',
+  'взрослые персонажи': 'Adult Cast',
+  'видеоигры': 'Video Games',
+  'военное': 'Military',
+  'выживание': 'Survival',
+  'гарем': 'Harem',
+  'гонки': 'Racing',
+  'городское фэнтези': 'Urban Fantasy',
+  'гурман': 'Gourmet',
+  'гэг-юмор': 'Gag Humor',
+  'детектив': 'Detective',
+  'детское': 'Kids',
+  'дзёсей': 'Josei',
+  'драма': 'Drama',
+  'жестокость': 'Gore',
+  'забота о детях': 'Childcare',
+  'злодейка': 'Villainess',
+  'игра с высокими ставками': 'High Stakes Game',
+  'идолы (жен.)': 'Female Idols',
+  'идолы (муж.)': 'Male Idols',
+  'изобразительное искусство': 'Visual Arts',
+  'исполнительское искусство': 'Performing Arts',
+  'исторический': 'Historical',
+  'исэкай': 'Isekai',
+  'иясикэй': 'Iyashikei',
+  'командный спорт': 'Team Sports',
+  'комедия': 'Comedy',
+  'космос': 'Space',
+  'кроссдрессинг': 'Crossdressing',
+  'культура отаку': 'Otaku Culture',
+  'любовный многоугольник': 'Love Polygon',
+  'магическая смена пола': 'Magical Gender Swap',
+  'махо-сёдзё': 'Magical Girl',
+  'медицина': 'Medical',
+  'меха': 'Mecha',
+  'мифология': 'Mythology',
+  'музыка': 'Music',
+  'организованная преступность': 'Organized Crime',
+  'пародия': 'Parody',
+  'питомцы': 'Pets',
+  'повседневность': 'Slice of Life',
+  'приключения': 'Adventure',
+  'психологическое': 'Psychological',
+  'путешествие во времени': 'Time Travel',
+  'работа': 'Workplace',
+  'реверс-гарем': 'Reverse Harem',
+  'реинкарнация': 'Reincarnation',
+  'романтика': 'Romance',
+  'романтический подтекст': 'Romantic Subtext',
+  'самураи': 'Samurai',
+  'сверхъестественное': 'Supernatural',
+  'спорт': 'Sports',
+  'спортивные единоборства': 'Combat Sports',
+  'стратегические игры': 'Strategy Games',
+  'супер сила': 'Super Power',
+  'сэйнэн': 'Seinen',
+  'сёдзё': 'Shojo',
+  'сёдзё-ай': "Girls' Love",
+  'сёнен': 'Shonen',
+  'сёнен-ай': "Boys' Love",
+  'тайна': 'Mystery',
+  'триллер': 'Thriller',
+  'удостоено наград': 'Award Winning',
+  'ужасы': 'Horror',
+  'фантастика': 'Sci-Fi',
+  'фэнтези': 'Fantasy',
+  'хулиганы': 'Delinquents',
+  'школа': 'School',
+  'шоу-бизнес': 'Showbiz',
+  'экшен': 'Action',
+  'этти': 'Ecchi',
+  'cgdct': 'CGDCT',
+
+  // Alternate spellings and legacy labels.
+  'исекай': 'Isekai',
+  'сёнэн': 'Shonen',
+  'сёнэн-ай': "Boys' Love",
+  'сэйнен': 'Seinen',
+  'суперсила': 'Super Power',
+  'магия': 'Magic',
+}
+
+function key(label:string){
+  return label.trim().toLowerCase().replace(/ё/g,'е').replace(/[\s\p{Pd}]+/gu,' ')
+}
+
+const translateMap = new Map(Object.entries(translations).map(([ru,en])=>[key(ru),en]))
+
+export function translateGenre(label:string){
+  return translateMap.get(key(label)) ?? label.trim()
+}
+
+export function translateGenres(list:string){
+  return list.split(',').map(translateGenre).filter(Boolean).join(', ')
+}
