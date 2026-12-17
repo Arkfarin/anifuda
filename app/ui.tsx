@@ -2,15 +2,18 @@
 import {useEffect,useState,useRef} from 'react'
 import type {CSSProperties,FormEvent,ReactNode} from 'react'
 import {
-  CalendarIcon, PersonIcon, GitHubLogoIcon, CheckIcon, ChevronDownIcon, Cross2Icon,
+  DrawingPinIcon,DrawingPinFilledIcon,ColumnsIcon,ArrowLeftIcon,CalendarIcon, PersonIcon, GitHubLogoIcon, CheckIcon, ChevronDownIcon, Cross2Icon,
   GlobeIcon, LockClosedIcon, MagnifyingGlassIcon, MixerHorizontalIcon, ReloadIcon, Share1Icon
 } from '@radix-ui/react-icons'
-import {address,browse,defaultProfileId,idOf,metrics,profileParam,settings,shortDate,value} from '@/lib/profile'
+import {address,browse,defaultProfileId,idOf,metrics,profileParam,quantity,settings,shortDate,value} from '@/lib/profile'
 import type {Options,Profile,Title,Language} from '@/lib/profile'
 import {brand,copy,profileTitle,sourceUrl,indexPolicy} from '@/lib/brand'
 import {getCover,lookup,Problem} from '@/lib/api'
 import {Picture,BadgeIcon} from './media'
-import {Charts,quantity} from './charts'
+import {readPin,resolveId,savePin} from '@/lib/home'
+import {Ratings} from './ratings'
+import {Comparison} from './compare'
+import {Charts} from './charts'
 import {Library,Recent,Taste,TitleView} from './library'
 import {Mark,Embed,Share,StylePanel} from './share'
 
@@ -26,7 +29,7 @@ function Dialog({name,close,children}:{name:string,close:()=>void,children:React
     {children}</div>
   </dialog>
 }
-function ProfileHeader({p,o}:{p:Profile,o:Options}){
+function ProfileHeader({p,o,children}:{p:Profile,o:Options,children:ReactNode}){
   const l=o.lang,ru=l==='ru',friends=p.friends
   const [cover,setCover]=useState<string|null>(p.private?'':null)
   useEffect(()=>{
@@ -52,6 +55,7 @@ function ProfileHeader({p,o}:{p:Profile,o:Options}){
         {friends!==null&&<span><PersonIcon/>{value(friends,l)} {quantity(friends,l,['друг','друга','друзей'],'friend')}</span>}
       </div>}
     </div>
+    {children}
   </section>
 }
 function HeaderSkeleton({ru,embed}:{ru:boolean,embed:boolean}){
@@ -68,19 +72,34 @@ function Stats({p,l}:{p:Profile,l:Language}){
     {metrics(p,l).map(({label,val})=><div key={label}><dt>{label}</dt><dd>{val}</dd></div>)}
   </dl>
 }
-function ProfileView({p,o,select}:{p:Profile,o:Options,select:(t:Title)=>void}){
+type ViewProps={p:Profile,o:Options,select:(t:Title)=>void,pinned:string,togglePin:()=>void,pinFailed:boolean}
+function ProfileView({p,o,select,pinned,togglePin,pinFailed}:ViewProps){
+  const [comparing,compare]=useState(false),fixed=pinned===p.id
   const l=o.lang,ru=l==='ru',[tab,change]=useState(0),[section,set]=useState(2)
   const open=(s:number)=>{change(1);set(s)}
   const labels=ru?['Обзор','Библиотека','Оценки']:['Overview','Library','Ratings']
   return <>
-    <ProfileHeader p={p} o={o}/>
-    {p.private||p.hideStats?<div className="empty"><LockClosedIcon/>{p.private?ru?'Профиль закрыт владельцем':'This profile is private':ru?'Владелец скрыл статистику':'Stats are private'}</div>:<>
+    <ProfileHeader p={p} o={o}>
+      <div className="profileActions">
+        <button className="subtle" onClick={togglePin} aria-pressed={fixed}
+          title={fixed?ru?'Открепить от главной':'Unpin from home':ru?'Открывать этот профиль на главной':'Open this profile on the home page'}>
+          {fixed?<DrawingPinFilledIcon/>:<DrawingPinIcon/>}
+          {fixed?ru?'Открепить':'Unpin':ru?'Закрепить':'Pin profile'}
+        </button>
+        {!p.private&&!p.hideStats&&<button className="subtle" aria-expanded={comparing} onClick={()=>compare(!comparing)}>
+          {comparing?<ArrowLeftIcon/>:<ColumnsIcon/>}{comparing?ru?'К профилю':'Back to profile':ru?'Сравнить':'Compare'}
+        </button>}
+      </div>
+      {pinFailed&&<small role="alert">{ru?'Браузер запретил сохранять настройки':'Browser storage is unavailable'}</small>}
+    </ProfileHeader>
+    {p.private||p.hideStats?<div className="empty"><LockClosedIcon/>{p.private?ru?'Профиль закрыт владельцем':'This profile is private':ru?'Владелец скрыл статистику':'Stats are private'}</div>:comparing?
+      <Comparison p={p} o={o} pinned={pinned} close={()=>compare(false)}/>:<>
       <nav aria-label={ru?'Профиль':'Profile'} className="tabs">{labels.map((label,i)=>
         <button key={i} aria-pressed={tab===i} onClick={()=>change(i)}>{label}</button>)}</nav>
       {tab===0?<div className="overview">
         <Stats p={p} l={l}/><Charts p={p} l={l} open={open}/>
         <Recent p={p} l={l} select={select}/><Taste p={p} l={l}/>
-      </div>:<Library key={tab===2?5:section} section={tab===2?5:section} p={p} l={l} open={open} select={select}/>}
+      </div>:tab===2?<Ratings p={p} l={l} select={select}/>:<Library key={section} section={section} p={p} l={l} open={open} select={select}/>}
     </>}
   </>
 }
@@ -103,6 +122,19 @@ export default function App(){
   const [popup,dialog]=useState<Popup>(null),[menu,langs]=useState(false)
   const search=useRef<HTMLInputElement>(null),picker=useRef<HTMLDivElement>(null)
   const ru=o.lang==='ru',embed=o.view!=='full'
+  const [pinned,pin]=useState(()=>embed?'':readPin()),[pinFailed,pinError]=useState(false)
+  const target=resolveId(current,pinned,embed)
+  function togglePin(){
+    const next=p&&p.id!==pinned?p.id:''
+    const saved=savePin(next)
+    pinError(!saved)
+    if(!saved)return
+    if(!next&&current===null&&p&&p.id!==defaultProfileId){
+      choose(p.id);write(p.id)
+      history.replaceState(null,'',address(location.href,p.id,o))
+    }
+    pin(next)
+  }
   function write(value:string){
     search.current?.setCustomValidity('')
     setInput(value)
@@ -115,7 +147,7 @@ export default function App(){
     }
     function key(e:KeyboardEvent){
       if(document.querySelector('dialog[open]'))return
-      if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&document.activeElement!==search.current){
+      if(e.key==='/'&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!(e.target instanceof HTMLInputElement)){
         e.preventDefault();requestAnimationFrame(()=>{search.current?.focus();search.current?.select()})
       }
       if(e.key==='Escape'){langs(false);search.current?.blur()}
@@ -137,16 +169,16 @@ export default function App(){
     if(robots)robots.content=skip?'noindex, follow':indexPolicy
   },[o.lang,p,current,embed,error])
   useEffect(()=>{
-    fail(0);show(null)
+    fail(0);show(null);pinError(false)
     const controller=new AbortController()
-    lookup(current??defaultProfileId,controller.signal).then(data=>{
+    lookup(target,controller.signal).then(data=>{
       if(!controller.signal.aborted)show(data)
     }).catch(e=>{if(!controller.signal.aborted)fail(e instanceof Problem?e.status:502)})
     return ()=>controller.abort()
-  },[current,trial])
+  },[target,trial])
   function go(id:string|null){
     langs(false);dialog(null)
-    if(id===current)retry(t=>t+1)
+    if(resolveId(id,pinned,embed)===target)retry(t=>t+1)
     choose(id);write(id??'');show(null);fail(0);search.current?.blur()
     history.pushState(null,'',address(location.href,id,o))
   }
@@ -169,6 +201,7 @@ export default function App(){
   const css={'--accent':'#'+o.accent} as CSSProperties
   const loading=<HeaderSkeleton ru={ru} embed={embed}/>
   const message=error?<div className="error" role="alert"><h2>{explain(error,ru)}</h2><div>{![400,404,410].includes(error)&&<button className="primary" onClick={()=>retry(trial+1)}><ReloadIcon/>{ru?'Повторить':'Retry'}</button>}
+    {!embed&&current===null&&pinned&&<button className="subtle" onClick={togglePin}>{ru?'Открепить':'Unpin'}</button>}
     {!embed&&current!==null&&<button className="subtle" onClick={()=>go(null)}>{ru?'На главную':'Home'}</button>}</div></div>:loading
   return <div className={'app '+(embed?'embed ':'')+(o.transparent?'transparent ':'')+(o.animated?'animated':'')} style={css} data-theme={o.theme}>
     {embed?p?<Embed origin={origin} o={o} p={p} variant={o.view}/>:message:<>
@@ -189,7 +222,7 @@ export default function App(){
         <button className="primary share" disabled={!p} aria-label={share} onClick={()=>dialog('share')}><Share1Icon/><span>{share}</span></button>
       </div>
     </div></header>
-    <main id="content" className="wrap"><i className="corner left" aria-hidden/><i className="corner right" aria-hidden/>{p?<ProfileView key={p.id} p={p} o={o} select={dialog}/>:message}</main>
+    <main id="content" className="wrap"><i className="corner left" aria-hidden/><i className="corner right" aria-hidden/>{p?<ProfileView key={p.id} p={p} o={o} select={dialog} pinned={pinned} togglePin={togglePin} pinFailed={pinFailed}/>:message}</main>
     <footer className="wrap">
       <p><strong>{brand}</strong>{copy[o.lang].footer}</p>
       <p>{copy[o.lang].disclaimer}</p>

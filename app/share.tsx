@@ -61,7 +61,7 @@ function useCard(p:Profile,o:Options){
   },[p.avatar])
   return render(p,o,photo)
 }
-async function download(svg:string,format:'png'|'svg',name:string){
+async function download(svg:string,format:'png'|'svg',name:string,width=1520,height=520){
   const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'})
   let src=URL.createObjectURL(blob)
   try{
@@ -70,10 +70,10 @@ async function download(svg:string,format:'png'|'svg',name:string){
       img.src=src
       await img.decode()
       const canvas=document.createElement('canvas')
-      canvas.width=1520;canvas.height=520
+      canvas.width=width;canvas.height=height
       const ctx=canvas.getContext('2d')
       if(!ctx)throw new Error()
-      ctx.drawImage(img,0,0,1520,520)
+      ctx.drawImage(img,0,0,width,height)
       const png=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'))
       if(!png)throw new Error()
       URL.revokeObjectURL(src);src=URL.createObjectURL(png)
@@ -193,14 +193,43 @@ function CardPanel({p,o}:Props){
   </>
 }
 
+function QRPanel({p,o,origin}:PanelProps){
+  const ru=o.lang==='ru',url=address(origin,p.id,o,'full')
+  const [code,setCode]=useState<{svg:string,side:number}|null>(null)
+  const [failed,fail]=useState(false),[busy,wait]=useState(false)
+  useEffect(()=>{
+    let active=true
+    import('@/lib/qr').then(({profileQR})=>{
+      if(active)setCode(profileQR(url))
+    }).catch(()=>{if(active)fail(true)})
+    return ()=>{active=false}
+  },[url])
+  async function save(){
+    if(!code)return
+    fail(false);wait(true)
+    try{await download(code.svg,'png','qr-'+p.id,code.side,code.side)}
+    catch{fail(true)}
+    finally{wait(false)}
+  }
+  return <div className="qrPanel">
+    {code?<img src={'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(code.svg)} alt={(ru?'QR-код профиля ':'Profile QR code for ')+p.login}/>:
+      !failed&&<span className="skeleton" aria-busy="true"/>}
+    <a href={url}>{p.login} <small>ID {p.id}</small></a>
+    {failed&&<small role="alert">{ru?'Не удалось подготовить QR-код':'Could not prepare the QR code'}</small>}
+    <button className="primary" disabled={!code||busy} onClick={save}>
+      {busy?<ReloadIcon className="spin"/>:<DownloadIcon/>}{ru?'Скачать PNG':'Download PNG'}
+    </button>
+  </div>
+}
+
 export function Share({o,p}:Props){
   const [tab,change]=useState(0)
-  const labels=o.lang==='ru'?['Ссылка','Виджет','Карточка']:['Link','Widget','Card']
+  const labels=o.lang==='ru'?['Ссылка','Виджет','Карточка','QR-код']:['Link','Widget','Card','QR code']
   return <div className="form shareForm">
     <div className="switch wide" role="group" aria-label={o.lang==='ru'?'Способ отправки':'Share format'}>
       {labels.map((label,i)=><button key={i} onClick={()=>change(i)} aria-pressed={tab===i}>{label}</button>)}
     </div>
     {tab===0?<LinkPanel p={p} o={o} origin={location.href}/>:
-      tab===1?<WidgetPanel p={p} o={o} origin={location.href}/>:<CardPanel p={p} o={o}/>}
+      tab===1?<WidgetPanel p={p} o={o} origin={location.href}/>:tab===2?<CardPanel p={p} o={o}/>:<QRPanel p={p} o={o} origin={location.href}/>}
   </div>
 }

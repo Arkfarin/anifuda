@@ -2,15 +2,12 @@
 import {useState} from 'react'
 import type {PointerEvent} from 'react'
 import {LockClosedIcon} from '@radix-ui/react-icons'
-import {allCount,order,shortDate,value} from '@/lib/profile'
+import {daily,period} from '@/lib/activity'
+import {Heatmap} from './calendar'
+import {allCount,order,shortDate,value,quantity,eps} from '@/lib/profile'
 import type {Profile,Language} from '@/lib/profile'
 
 export const sections=(l:Language)=>l==='ru'?['Смотрю','В планах','Просмотрено','Отложено','Брошено','Оценки']:['Watching','Plan to watch','Completed','On hold','Dropped','Ratings']
-export function quantity(n:number,l:Language,forms:string[],en:string){
-  if(l==='en')return en+(n===1?'':'s')
-  return forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]
-}
-export const eps=(n:number,l:Language)=>quantity(n,l,['эпизод','эпизода','эпизодов'],'episode')
 export function Empty({hidden=false,ru}:{hidden?:boolean,ru:boolean}){
   return <div className="empty">{hidden&&<LockClosedIcon/>}{hidden?ru?'Статистика скрыта':'Stats are private':ru?'Пока нет данных':'No data yet'}</div>
 }
@@ -18,8 +15,10 @@ export function Empty({hidden=false,ru}:{hidden?:boolean,ru:boolean}){
 type Props={p:Profile,l:Language}
 function ActivityPlot({p,l}:Props){
   const [span,setSpan]=useState(30),[hover,point]=useState<number|null>(null)
-  const ru=l==='ru',d=p.days.slice(-span),total=d.reduce((n,i)=>n+i.count,0)
-  const step=Math.max(1,Math.ceil(Math.max(...d.map(i=>i.count),0)/4))
+  const points=daily(p.days)
+  const ru=l==='ru',d=period(points,span),total=d.reduce((n,i)=>n+(i.count??0),0)
+  const label=(i:number)=>shortDate(d[i].time,l)+' · '+(d[i].count??(ru?'нет данных':'no data'))
+  const step=Math.max(1,Math.ceil(Math.max(...d.map(i=>i.count??0),0)/4))
   const active=hover??d.length-1
   const ticks=Math.min(7,d.length)
   const labels=Array.from({length:ticks},(_,i)=>Math.round(i*(d.length-1)/Math.max(1,ticks-1)))
@@ -28,17 +27,17 @@ function ActivityPlot({p,l}:Props){
     point(Math.max(0,Math.min(d.length-1,Math.floor((e.clientX-box.left)/box.width*d.length))))
   }
   return <article className="plot">
-    <div className="row">
+    <div className="row plotControls">
       <h2>{ru?'Активность':'Activity'}</h2>
-      {p.days.length>7&&<div className="switch">
-        {[7,30].map(n=><button key={n} aria-pressed={n===span} onClick={()=>{setSpan(n);point(null)}}>{n}{ru?' дней':' days'}</button>)}
+      {!!p.days.length&&<div className="switch">
+        {[7,30,0].map(n=><button key={n} aria-pressed={n===span} onClick={()=>{setSpan(n);point(null)}}>{n?n+(ru?' дней':' days'):ru?'Календарь':'Calendar'}</button>)}
       </div>}
     </div>
-    {!d.length?<Empty hidden={p.hideStats} ru={ru}/>:<>
+    {!span&&points.size?<Heatmap points={points} l={l}/>:!d.length?<Empty hidden={p.hideStats} ru={ru}/>:<>
       <div className="plotHint">{value(total,l)} {eps(total,l)} {ru?'за период':'in this period'}</div>
       <div className="plotArea" tabIndex={0} role="slider" aria-label={ru?'Эпизоды по дням':'Daily episodes'}
         aria-valuemin={1} aria-valuemax={d.length} aria-valuenow={active+1}
-        aria-valuetext={shortDate(d[active].time,l)+' · '+d[active].count}
+        aria-valuetext={label(active)}
         onKeyDown={e=>{
           if(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='ArrowDown'){
             e.preventDefault()
@@ -52,10 +51,10 @@ function ActivityPlot({p,l}:Props){
         onPointerDown={pick} onPointerMove={pick} onPointerLeave={e=>{if(e.pointerType==='mouse')point(null)}}>
         {[4,3,2,1,0].map(i=><div key={i} className="rule" style={{top:(4-i)*25+'%'}}><span>{value(i*step,l)}</span></div>)}
         {d.map(({count},i)=><div className="day" key={i}>
-          <i style={{height:count/(4*step)*100+'%'}} data-muted={hover!==null&&i!==hover}/>
+          <i style={{height:(count??0)/(4*step)*100+'%'}} data-muted={hover!==null&&i!==hover}/>
         </div>)}
         {hover!==null&&<div className="tip" style={{left:'clamp(56px, '+(hover+.5)/d.length*100+'%, 100% - 56px)'}}>
-          {shortDate(d[hover].time,l)} · {d[hover].count}
+          {label(hover)}
         </div>}
         {labels.map((i,j)=><span key={i} className={'tick '+(j%2&&j!==labels.length-1?'minor':'')} style={{left:(i+.5)/d.length*100+'%'}}>{shortDate(d[i].time,l)}</span>)}
       </div>

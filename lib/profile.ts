@@ -39,6 +39,11 @@ export function profileParam(params:URLSearchParams){
 }
 export const browse=(id:string)=>'https://anixart-app.com/profile/'+id;
 export const value=(n:number|null,l:Language)=>n==null?'—':new Intl.NumberFormat(l==='ru'?'ru-RU':'en-US',{useGrouping:'always',maximumFractionDigits:1}).format(n);
+export function quantity(n:number,l:Language,forms:string[],en:string){
+  if(l==='en')return en+(n===1?'':'s')
+  return forms[n%100>=11&&n%100<=14?2:n%10===1?0:n%10>=2&&n%10<=4?1:2]
+}
+export const eps=(n:number,l:Language)=>quantity(n,l,['эпизод','эпизода','эпизодов'],'episode')
 export function duration(n:number|null,l:Language){
   if(n===null)return '—';
   const m=Math.floor(n),h=Math.floor(m/60),d=Math.floor(h/24);

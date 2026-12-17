@@ -20,7 +20,8 @@
     "anixapi": "0.4.3",
     "react": "19.2.6",
     "react-dom": "19.2.6",
-    "simple-icons": "13.21.0"
+    "simple-icons": "13.21.0",
+    "uqr": "0.1.2"
   },
   "devDependencies": {
     "@resvg/resvg-js": "2.6.2",

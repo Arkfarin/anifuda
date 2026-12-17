@@ -1,3 +1,4 @@
+import {dayTime} from './activity'
 import {Anixart, AnixApiError, HttpError, BookmarkType, BookmarkSortType, DefaultResult, ReleaseCategory} from 'anixapi'
 import type {Endpoints} from '../build/endpoints';
 import {idOf,number} from './profile';
@@ -68,7 +69,7 @@ export function normalize(raw:unknown):Profile{
   const closed=[p.is_private,p.is_blocked,p.is_me_blocked].some(flag);
   const hideStats=closed||flag(p.is_stats_hidden),hideCounts=closed||flag(p.is_counts_hidden);
   const count=(key:string)=>hideStats?null:number(p[key]);
-  const days=hideStats?[]:arr(p.watch_dynamics).map(d=>({time:stamp(d.timestamp), count:number(d.count)??-1})).filter(d=>d.time>0&&d.count>=0).sort((a,b)=>a.time-b.time);
+  const days=hideStats?[]:arr(p.watch_dynamics).map(d=>({time:dayTime(stamp(d.timestamp),d.day), count:number(d.count)??-1})).filter(d=>d.time>0&&d.count>=0).sort((a,b)=>a.time-b.time);
   return {id,login,avatar:asset(p.avatar),private:closed,hideStats,
     description:closed?'':str(p.status,1000),since:closed?0:stamp(p.register_date),
     cover:!closed&&flag(p.theme_enabled)?asset(p.theme_background_url):'',

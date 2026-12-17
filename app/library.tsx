@@ -6,8 +6,8 @@ import {translateGenre,translateGenres} from '@/lib/genres'
 import {resolveCompletions,watchLabel,type WatchLabel} from '@/lib/recent'
 import {Picture} from './media'
 import type {Title,Profile,Language,ListResult} from '@/lib/profile'
-import {order,value} from '@/lib/profile'
-import {Empty,eps,sections} from './charts'
+import {order,value,eps} from '@/lib/profile'
+import {Empty,sections} from './charts'
 type Props={p:Profile,l:Language}
 type Select={select:(item:Title)=>void}
 export function Shelves({items,l,select,labels}:{items:Title[],l:Language,labels?:(WatchLabel|null)[]}&Select){
@@ -72,7 +72,7 @@ export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
   return <section ref={section} className="recent"><h2>{l==='ru'?'Недавние просмотры':'Recently watched'}</h2>
     <Shelves items={items} l={l} select={select} labels={labels}/></section>
 }
-function LoadingShelf(){
+export function LoadingShelf(){
   return <div className="shelf" aria-hidden>{Array.from({length:6},(_,i)=>
     <div key={i}><div className="frame skeleton"/><div className="skeleton lineCaption"/></div>)}</div>
 }
@@ -91,8 +91,7 @@ export function Library({p,l,section,open,select}:Props&Select&{section:number,o
   if(p.hideStats)return <div className="panel"><Empty hidden ru={ru}/></div>
   const items=list?.titles||[]
   return <section className="library" aria-busy={pending}>
-    {section!==5?<div className="choices">{order.map(i=><button key={i} aria-pressed={section===i} onClick={()=>open(i)}>{labels[i]}{p.counts[i]!=null&&<span>{value(p.counts[i],l)}</span>}</button>)}</div>:
-      <h2>{ru?'Оценки по дате':'Ratings by date'}</h2>}
+    <div className="choices">{order.map(i=><button key={i} aria-pressed={section===i} onClick={()=>open(i)}>{labels[i]}{p.counts[i]!=null&&<span>{value(p.counts[i],l)}</span>}</button>)}</div>
     {items.length>0?<Shelves items={items} l={l} select={select}/>:!fail&&list&&<Empty ru={ru}/>}
     {!fail&&(!list||pending)&&<LoadingShelf/>}
     {fail?<div className="empty">{ru?'Список недоступен':'List unavailable'}<button className="subtle" onClick={()=>{error(false);retry(trial+1)}}>{ru?'Повторить':'Retry'}</button></div>:list&&list.pages>page+1&&<button className="subtle more" disabled={pending} onClick={()=>load(page+1)}>{pending?<ReloadIcon className="spin"/>:ru?'Ещё':'Load more'}</button>}
