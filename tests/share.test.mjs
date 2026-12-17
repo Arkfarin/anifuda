@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {address,settings} from '../lib/profile.ts'
 import {iframeCode,shareTargets} from '../lib/share.ts'
 
-const origin='https://arkfarin.github.io/anifuda/?profile=test&old=1#content'
+const origin='https://arkfarin.github.io/anifuda/?profile=31&old=1#content'
 const opts=settings(new URLSearchParams('lang=en&theme=light&accent=123abc&transparent=true'))
 const profile=address(origin,'1096819',opts,'full')
 test('sharing destinations keep the profile link intact and encode the complete title',()=>{

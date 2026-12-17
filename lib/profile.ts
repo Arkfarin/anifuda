@@ -16,10 +16,10 @@ export function settings(params: URLSearchParams, browser='ru'):Options {
     branding: params.get('branding')!=='false',
   }
 }
-export function address(origin:string, profile:string, opts:Options, variant:View=opts.view){
+export function address(origin:string, profile:string|null, opts:Options, variant:View=opts.view){
   const u=new URL(origin);
   u.search='';u.hash='';
-  if(profile) u.searchParams.set('profile',profile);
+  if(profile!==null) u.searchParams.set('profile',idOf(profile));
   if(opts.lang==='en')u.searchParams.set('lang','en');
   if(variant!=='full')u.searchParams.set('view',variant);
   if(opts.theme!=='dark')u.searchParams.set('theme',opts.theme);
@@ -31,14 +31,11 @@ export function address(origin:string, profile:string, opts:Options, variant:Vie
 }
 export const number=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;
 export const idOf=(x:unknown)=>/^\d{1,16}$/.test(String(x))&&Number.isSafeInteger(Number(x))&&Number(x)>0?String(Number(x)):'';
-export function parseQuery(raw:string){
-  const s=raw.trim().normalize('NFC');
-  if(!s||s.length>400)return '';
-  if(/^\d+$/.test(s))return idOf(s);
-  const link=s.match(/^(?:(?:https?:\/\/)?(?:[\w-]+\.)*anixart(?:-app)?\.(?:com|tv|me|ru|net)\/|\/?)(?:profile|user)\/(\d+)\/?(?:[?#].*)?$/i);
-  if(link)return idOf(link[1]);
-  const q=s.replace(/^@/,'').trim();
-  return q&&q.length<=64&&!/[\u0000-\u001f<>\/?#:\\]/.test(q)?q:'';
+export function profileParam(params:URLSearchParams){
+  const ids=params.getAll('profile');
+  // Only a missing parameter opens the demo. An invalid ID must stay invalid.
+  if(!ids.length)return null;
+  return ids.length===1?idOf(ids[0]):'';
 }
 export const browse=(id:string)=>'https://anixart-app.com/profile/'+id;
 export const value=(n:number|null,l:Language)=>n==null?'—':new Intl.NumberFormat(l==='ru'?'ru-RU':'en-US',{useGrouping:'always',maximumFractionDigits:1}).format(n);
@@ -54,15 +51,14 @@ export function shortDate(n:number,l:Language,month=false){
 }
 export type Title={id:string;ru:string;en:string;image:string;year:string;score:number|null;episodes:number|null;genres:string;lastViewedAt:number;lastEpisode:string;completed:boolean|null};
 export type Badge={name:string;image:string;description:string};
-export type Identity={id:string;login:string;avatar:string};
 export type Taste={name:string;percentage:number};
-export type Profile=Identity & {
+export type Profile={
+  id:string;login:string;avatar:string;
   private:boolean;hideStats:boolean;description:string;since:number;cover:string;
   friends:number|null;badge:Badge|null;
   counts:(number|null)[];episodes:number|null;time:number|null;favorites:number|null;score:number|null;
   days:{time:number;count:number}[];taste:Taste[][];history:Title[];social:{name:string;url:string}[];
 };
-export type ProfileResult={profile:Profile}|{choices:Identity[]};
 export type ListResult={titles:Title[];pages:number;total:number|null};
 export const order=[2,0,1,3,4];
 export function allCount(p:Profile){

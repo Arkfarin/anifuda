@@ -1,6 +1,7 @@
 import {Anixart, AnixApiError, HttpError, BookmarkType, BookmarkSortType, DefaultResult, ReleaseCategory} from 'anixapi'
-import {idOf,number,parseQuery} from './profile';
-import type {Profile,Identity,Title,ProfileResult,ListResult,Badge} from './profile';
+import type {Endpoints} from '../build/endpoints';
+import {idOf,number} from './profile';
+import type {Profile,Title,ListResult,Badge} from './profile';
 
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==='object'&&!Array.isArray(v)?v as Obj:{};
@@ -18,9 +19,6 @@ function stamp(x:unknown){
   if(typeof x!=='number'&&!(typeof x==='string'&&/^\d+$/.test(x)))return 0
   const n=number(Number(x))||0;
   return n>0&&n<1e13?(n>1e11?n:n*1000):0;
-}
-function identity(r:Obj):Identity{
-  return {id:idOf(r.id),login:str(r.login,64),avatar:asset(r.avatar)}
 }
 function completedStatus(value:unknown){
   // A release's broadcast status and is_viewed do not describe the profile's list.
@@ -64,14 +62,14 @@ function activeBadge(p:Obj):Badge|null{
   return image?{name:str(b.name)||str(p.badge_name),description:str(b.description,500),image}:null
 }
 export function normalize(raw:unknown):Profile{
-  const p=obj(raw),base=identity(p);
+  const p=obj(raw),id=idOf(p.id),login=str(p.login,64);
   if(flag(p.is_deleted))throw new Problem(410);
-  if(!base.id||!base.login)throw new Problem(502);
+  if(!id||!login)throw new Problem(502);
   const closed=[p.is_private,p.is_blocked,p.is_me_blocked].some(flag);
   const hideStats=closed||flag(p.is_stats_hidden),hideCounts=closed||flag(p.is_counts_hidden);
   const count=(key:string)=>hideStats?null:number(p[key]);
   const days=hideStats?[]:arr(p.watch_dynamics).map(d=>({time:stamp(d.timestamp), count:number(d.count)??-1})).filter(d=>d.time>0&&d.count>=0).sort((a,b)=>a.time-b.time);
-  return {...base,private:closed,hideStats,
+  return {id,login,avatar:asset(p.avatar),private:closed,hideStats,
     description:closed?'':str(p.status,1000),since:closed?0:stamp(p.register_date),
     cover:!closed&&flag(p.theme_enabled)?asset(p.theme_background_url):'',
     badge:closed?null:activeBadge(p),friends:hideCounts?null:number(p.friend_count),
@@ -84,7 +82,7 @@ export function normalize(raw:unknown):Profile{
   }
 }
 // Public endpoints only. No session, API key or intermediate server.
-const api=new Anixart().endpoints
+const api:Endpoints=new Anixart().endpoints
 const options=(signal?:AbortSignal)=>({signal,timeoutMs:15000,throwOnApiError:true})
 
 async function request<T extends {code:number}>(run:()=>Promise<T>):Promise<T>{
@@ -120,23 +118,15 @@ export async function getCover(p:Profile,signal?:AbortSignal){
   return p.cover
 }
 
-export async function lookup(raw:string,signal?:AbortSignal):Promise<ProfileResult>{
-  const q=parseQuery(raw)
-  if(!q)throw new Problem(400)
-  let id=idOf(q)
-  if(!id){
-    const data=await request(()=>api.search.profileSearch(0,{query:q,page:0,searchBy:0},options(signal)))
-    const choices=arr(data.content).filter(x=>!flag(x.is_deleted)).map(identity).filter(x=>x.id&&x.login)
-    if(!choices.length)throw new Problem(404)
-    id=choices.find(x=>x.login.toLowerCase()===q.toLowerCase())?.id||''
-    if(!id)return {choices:choices.slice(0,20)}
-  }
+export async function lookup(raw:string,signal?:AbortSignal):Promise<Profile>{
+  const id=idOf(raw.trim())
+  if(!id)throw new Problem(400)
   signal?.throwIfAborted()
   const res=await request(()=>api.profile.byId(Number(id),options(signal)))
   if(!res.profile)throw new Problem(404)
   const profile=normalize(res.profile)
   if(profile.id!==id)throw new Problem(502)
-  return {profile}
+  return profile
 }
 // Share the first page with the Library tab for the lifetime of this profile snapshot.
 const firstPages=new WeakMap<Profile,Map<number,ListResult>>()

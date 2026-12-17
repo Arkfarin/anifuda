@@ -149,7 +149,7 @@ footer a:hover,.social a:hover,h1 a:hover { color:var(--ink); text-decoration:un
 .metrics dd { font-size:clamp(1.8rem,2.85vw,2.5rem); letter-spacing:-.047em; font-weight:535; font-variant-numeric:tabular-nums; margin-top:10px; line-height:1.12; overflow-wrap:anywhere }
 .charts { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr) }
 .charts,.recent,.prefs { border-top:1px solid var(--line) }
-.plot,.breakdown,.recent,.prefs,.library,.results { padding:26px var(--pad) 30px }
+.plot,.breakdown,.recent,.prefs,.library { padding:26px var(--pad) 30px }
 .breakdown { border-left:1px solid var(--line) }
 .switch { display:flex; border:1px solid var(--line) }
 .switch button { min-height:32px; font-size:.8125rem; padding:0 12px; color:var(--muted); white-space:nowrap }
@@ -226,16 +226,11 @@ footer a:hover,.social a:hover,h1 a:hover { color:var(--ink); text-decoration:un
 .detail .stars { color:var(--ink); display:flex; gap:4px }
 .detail .primary { margin-top:15px }
 
-/* Search, feedback, dialogs */
+/* Feedback and dialogs */
 .empty,.error { display:flex; align-items:center; justify-content:center; padding:20px; color:var(--muted); text-align:center; gap:12px; font-size:.9375rem }
 .empty,.error { min-height:224px; flex-wrap:wrap }
 .error { flex-direction:column; padding-block:60px; color:var(--ink); gap:24px }
 .error>div { display:flex; flex-wrap:wrap; gap:8px; justify-content:center }
-.results h2 { margin-bottom:18px }
-.results button { display:flex; width:100%; border-top:1px solid var(--line); justify-content:flex-start; text-align:left; gap:16px; font-size:1rem; overflow-wrap:anywhere; padding:14px 8px }
-.results button:hover { background:var(--hover) }
-.results button small { margin-left:auto; font: .8125rem var(--mono); white-space:nowrap }
-.results .face { width:44px; font-size:1.125rem }
 dialog { background:var(--bg); color:var(--ink); width:min(568px,calc(100% - 32px)); max-width:none; max-height:calc(100dvh - 32px); border:1px solid var(--line); padding:0; overscroll-behavior:contain }
 dialog::backdrop { background:rgba(0,0,0,.75) }
 .modal { padding:24px 28px 28px }
@@ -379,7 +374,7 @@ dialog::backdrop { background:rgba(0,0,0,.75) }
   .metrics dd { margin-top:8px; font-size:1.85rem }
   .charts { grid-template-columns:minmax(0,1fr) }
   .breakdown { border-left:0; border-top:1px solid var(--line) }
-  .plot,.breakdown,.recent,.prefs,.library,.results { padding:20px var(--pad) }
+  .plot,.breakdown,.recent,.prefs,.library { padding:20px var(--pad) }
   .legend button { grid-template-columns:105px 1fr 46px; gap:15px }
   .plotArea { height:138px; margin-top:30px; margin-bottom:32px }
   .switch button { min-height:40px }

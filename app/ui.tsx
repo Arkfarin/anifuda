@@ -5,8 +5,8 @@ import {
   CalendarIcon, PersonIcon, GitHubLogoIcon, CheckIcon, ChevronDownIcon, Cross2Icon,
   GlobeIcon, LockClosedIcon, MagnifyingGlassIcon, MixerHorizontalIcon, ReloadIcon, Share1Icon
 } from '@radix-ui/react-icons'
-import {address,browse,defaultProfileId,metrics,parseQuery,settings,shortDate,value} from '@/lib/profile'
-import type {Options,Profile,ProfileResult,Title,Language} from '@/lib/profile'
+import {address,browse,defaultProfileId,idOf,metrics,profileParam,settings,shortDate,value} from '@/lib/profile'
+import type {Options,Profile,Title,Language} from '@/lib/profile'
 import {brand,copy,profileTitle,sourceUrl,indexPolicy} from '@/lib/brand'
 import {getCover,lookup,Problem} from '@/lib/api'
 import {Picture,BadgeIcon} from './media'
@@ -86,7 +86,7 @@ function ProfileView({p,o,select}:{p:Profile,o:Options,select:(t:Title)=>void}){
 }
 function explain(status:number,ru:boolean){
   switch(status){
-    case 400:return ru?'Введите ID, ник или ссылку Anixart':'Enter an Anixart ID, username or link'
+    case 400:return ru?'Введите числовой ID профиля Anixart':'Enter a numeric Anixart profile ID'
     case 404:return ru?'Профиль не найден':'Profile not found'
     case 410:return ru?'Профиль удалён':'This account was deleted'
     case 403:return ru?'Anixart ограничил доступ к данным':'Anixart denied access to this data'
@@ -97,18 +97,21 @@ function explain(status:number,ru:boolean){
 type Popup='style'|'share'|Title|null
 export default function App(){
   const params=new URLSearchParams(location.search),origin=location.href
-  const [o,set]=useState(()=>settings(params,navigator.language)),[current,choose]=useState(params.get('profile')||'')
-  const [input,write]=useState(current),[trial,retry]=useState(0)
-  const [result,show]=useState<ProfileResult|null>(null),[error,fail]=useState(0)
-  const p=result&&'profile' in result?result.profile:null
+  const [o,set]=useState(()=>settings(params,navigator.language)),[current,choose]=useState(()=>profileParam(params))
+  const [input,setInput]=useState(current??''),[trial,retry]=useState(0)
+  const [p,show]=useState<Profile|null>(null),[error,fail]=useState(0)
   const [popup,dialog]=useState<Popup>(null),[menu,langs]=useState(false)
   const search=useRef<HTMLInputElement>(null),picker=useRef<HTMLDivElement>(null)
   const ru=o.lang==='ru',embed=o.view!=='full'
+  function write(value:string){
+    search.current?.setCustomValidity('')
+    setInput(value)
+  }
   useEffect(()=>{
     function read(){
-      const q=new URLSearchParams(location.search),raw=q.get('profile')||''
+      const q=new URLSearchParams(location.search),id=profileParam(q)
       set(settings(q,navigator.language))
-      choose(raw);write(raw);dialog(null);langs(false)
+      choose(id);write(id??'');dialog(null);langs(false)
     }
     function key(e:KeyboardEvent){
       if(document.querySelector('dialog[open]'))return
@@ -130,22 +133,22 @@ export default function App(){
     const description=document.querySelector<HTMLMetaElement>('meta[name="description"]')
     if(description)description.content=text.description
     const robots=document.querySelector<HTMLMetaElement>('meta[name="robots"]')
-    const skip=embed||!!current&&(!!error||!!result&&(!p||p.private||p.hideStats))
+    const skip=embed||current!==null&&(!!error||p?.private||p?.hideStats)
     if(robots)robots.content=skip?'noindex, follow':indexPolicy
-  },[o.lang,p,result,current,embed,error])
+  },[o.lang,p,current,embed,error])
   useEffect(()=>{
     fail(0);show(null)
     const controller=new AbortController()
-    lookup(current||defaultProfileId,controller.signal).then(data=>{
+    lookup(current??defaultProfileId,controller.signal).then(data=>{
       if(!controller.signal.aborted)show(data)
     }).catch(e=>{if(!controller.signal.aborted)fail(e instanceof Problem?e.status:502)})
     return ()=>controller.abort()
   },[current,trial])
-  function go(q:string){
+  function go(id:string|null){
     langs(false);dialog(null)
-    if(q===current)retry(t=>t+1)
-    choose(q);write(q);show(null);fail(0);search.current?.blur()
-    history.pushState(null,'',address(location.href,q,o))
+    if(id===current)retry(t=>t+1)
+    choose(id);write(id??'');show(null);fail(0);search.current?.blur()
+    history.pushState(null,'',address(location.href,id,o))
   }
   function update(v:Options){
     set(v);langs(false)
@@ -153,25 +156,28 @@ export default function App(){
   }
   function onSubmit(e:FormEvent){
     e.preventDefault()
-    if(input.trim())go(parseQuery(input)||input.trim())
-    else search.current?.focus()
+    const id=idOf(input.trim())
+    if(!id){
+      search.current?.setCustomValidity(explain(400,ru))
+      search.current?.reportValidity()
+      return
+    }
+    go(id)
   }
-  const find=ru?'Найти профиль':'Find profile',label=ru?'ID, ник или ссылка':'ID, username or link',share=ru?'Поделиться':'Share'
+  const find=ru?'Открыть профиль по ID':'Open profile by ID',label=ru?'ID профиля':'Profile ID',share=ru?'Поделиться':'Share'
   const dialogName=popup==='style'?ru?'Оформление':'Appearance':popup==='share'?share:ru?'Об аниме':'Anime details'
   const css={'--accent':'#'+o.accent} as CSSProperties
   const loading=<HeaderSkeleton ru={ru} embed={embed}/>
   const message=error?<div className="error" role="alert"><h2>{explain(error,ru)}</h2><div>{![400,404,410].includes(error)&&<button className="primary" onClick={()=>retry(trial+1)}><ReloadIcon/>{ru?'Повторить':'Retry'}</button>}
-    {!embed&&current&&<button className="subtle" onClick={()=>go('')}>{ru?'На главную':'Home'}</button>}</div></div>:result&&'choices' in result?
-    <div className="results"><h2>{ru?'Выберите профиль':'Choose a profile'}</h2>
-      {result.choices.map(u=><button key={u.id} onClick={()=>go(u.id)}><span className="face"><Picture src={u.avatar} fallback={u.login[0]}/></span>{u.login}<small>ID {u.id}</small></button>)}</div>:loading
+    {!embed&&current!==null&&<button className="subtle" onClick={()=>go(null)}>{ru?'На главную':'Home'}</button>}</div></div>:loading
   return <div className={'app '+(embed?'embed ':'')+(o.transparent?'transparent ':'')+(o.animated?'animated':'')} style={css} data-theme={o.theme}>
     {embed?p?<Embed origin={origin} o={o} p={p} variant={o.view}/>:message:<>
     <a className="skip" href="#content">{ru?'К профилю':'Skip to profile'}</a>
     <header><div className="wrap top">
-      <a className="brand" href={address(origin,'',o)} onClick={e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();go('')}}}><Mark/></a>
-      <form role="search" onSubmit={onSubmit}>
+      <a className="brand" href={address(origin,null,o)} onClick={e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();go(null)}}}><Mark/></a>
+      <form role="search" noValidate onSubmit={onSubmit}>
         <button type="submit" aria-label={find}><MagnifyingGlassIcon/></button>
-        <input ref={search} type="text" autoCapitalize="none" spellCheck={false} maxLength={400} placeholder={label} aria-label={label} enterKeyHint="search" value={input} onChange={e=>write(e.target.value)}/>
+        <input ref={search} type="text" inputMode="numeric" autoComplete="off" spellCheck={false} required placeholder={label} aria-label={label} enterKeyHint="go" value={input} onChange={e=>write(e.target.value)}/>
         {input?<button type="button" aria-label={ru?'Очистить':'Clear'} onClick={()=>{write('');search.current?.focus()}}><Cross2Icon/></button>:<kbd>/</kbd>}
       </form>
       <div className="actions">

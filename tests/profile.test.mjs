@@ -1,18 +1,29 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {address,settings,parseQuery,shortDate,duration,allCount} from '../lib/profile.ts'
+import {address,settings,profileParam,shortDate,duration,allCount} from '../lib/profile.ts'
 import {normalize,lookup,listing} from '../lib/api.ts'
 import {render} from '../lib/card.ts'
 import {defaultProfileId} from '../lib/profile.ts'
 import {getCover,asset} from '../lib/api.ts'
 const defaults=settings(new URLSearchParams())
 const raw={id:31,login:'Foobar',register_date:1635843210,watched_time:1600,watched_episode_count:42,friend_count:33,history:[{id:94,title_ru:'Sample'}],plan_count:5,watch_dynamics:[{timestamp:1642114200,count:5}],tg_page:'@anime'}
-test('ID, username and link',()=>{
-  assert.equal(parseQuery('00023'),'23')
-  assert.equal(parseQuery('https://anixart-app.com/profile/31?foo=x'),'31')
-  assert.equal(parseQuery('@name'),'name')
-  assert.equal(parseQuery('https://example.org/profile/31'),'')
-  assert.equal(parseQuery('0'),'')
+test('only a missing profile parameter selects the demo',()=>{
+  const read=query=>profileParam(new URLSearchParams(query))
+  assert.equal(read('lang=en'),null)
+  assert.equal(read('profile=00031&view=compact'),'31')
+  for(const query of ['profile=','profile=Foobar','profile=%4031','profile=+31','profile=profile/31','profile=31&profile=32'])
+    assert.equal(read(query),'')
+  const home='https://example.org/'
+  assert.equal(address(home,null,defaults),home)
+  assert.equal(address(home,'00031',defaults),home+'?profile=31')
+  assert.equal(address(home,read('profile=Foobar'),{...defaults,lang:'en'}),home+'?profile=&lang=en')
+})
+test('invalid IDs never trigger a network request',async t=>{
+  const request=t.mock.method(globalThis,'fetch',async()=>Response.json({code:0,profile:raw}))
+  for(const input of ['',' ','0','-1','+31','3.1','3e1','3 1','Foobar','@Foobar','user31','@31',
+    'https://anixart-app.com/profile/31?foo=x','/profile/31','user/31','9007199254740992','12345678901234567'])
+    await assert.rejects(lookup(input),{status:400})
+  assert.equal(request.mock.callCount(),0)
 })
 test('language and options',()=>{
   assert.equal(defaults.lang,'ru')
@@ -56,24 +67,28 @@ test('SVG escapes input and uses no external images',()=>{
  assert.ok(!svg.includes('href="http'))
  assert.ok(!render(normalize({...raw,is_private:true}),defaults).includes('Foobar · 42'))
 })
-test('nickname and list lookup, using fixture responses',async t=>{
+test('a numeric ID loads the profile directly and preserves list pagination',async t=>{
  const calls=[]
  t.mock.method(globalThis,'fetch',async (url,options)=>{
    calls.push([url,options])
-   if(url.includes('/search/'))return Response.json({code:0,content:[{id:31,login:'Foobar'}]})
    if(url.includes('/list/'))return Response.json({code:0,content:raw.history,total_page_count:3,total_count:61})
    return Response.json({code:0,profile:raw})
  })
- assert.equal((await lookup('foobar')).profile.id,'31')
- assert.deepEqual(JSON.parse(calls[0][1].body),{query:'foobar',page:0,searchBy:0})
- assert.equal(calls[0][1].method,'POST')
+ const profile=await lookup(' 00031 ')
+ assert.equal(profile.id,'31')
+ assert.equal(profile.login,'Foobar')
+ assert.equal(calls.length,1)
+ assert.match(calls[0][0],/\/profile\/31$/)
+ assert.equal(calls[0][1].method,'GET')
  assert.ok(calls[0][1].signal)
- assert.match(calls[1][0],/\/profile\/31$/)
- assert.equal((await lookup('foo')).choices.length,1)
- const list=await listing(normalize(raw),3,1)
+ const list=await listing(profile,3,1)
  assert.equal(list.pages,3)
  assert.ok(calls.at(-1)[0].endsWith('/profile/list/all/31/3/1?sort=1'))
  assert.equal(list.titles[0].id,'94')
+})
+test('an unrelated profile cannot be returned for a different ID',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>Response.json({code:0,profile:raw}))
+ await assert.rejects(lookup('32'),{status:502})
 })
 test('private lists stop at privacy check',async t=>{
  const request=t.mock.method(globalThis,'fetch',async()=>Response.json({code:0,profile:{...raw,is_private:true}}))
