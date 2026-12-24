@@ -1,9 +1,9 @@
 {
   "name": "anifuda",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "private": true,
-  "homepage": "https://anifuda.tintedion512.chatgpt.site/",
+  "homepage": "https://go.farin.cc/anifuda/",
   "engines": {
     "node": ">=22.13.0"
   },
