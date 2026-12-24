@@ -2,9 +2,10 @@ import {useState} from 'react'
 import {ChevronLeftIcon,ChevronRightIcon} from '@radix-ui/react-icons'
 import {eps,type Language} from '@/lib/profile'
 import {calendar,dayMs,heat} from '@/lib/activity'
+import { messages } from '@/lib/i18n'
 
 export function Heatmap({points,l}:{points:Map<number,number>,l:Language}){
-  const ru=l==='ru'
+  const ru=l==='ru',text=messages(l).calendar
   const [offset,page]=useState(0),[picked,pick]=useState<number|null>(null)
   const {cells,pages}=calendar(points,offset)
   const active=picked??cells.findLastIndex(d=>d.count!==null)
@@ -12,20 +13,20 @@ export function Heatmap({points,l}:{points:Map<number,number>,l:Language}){
   const month=new Intl.DateTimeFormat(ru?'ru-RU':'en-US',{month:'short',timeZone:'UTC'})
   const name=(i:number)=>{
     const {time,count}=cells[i]
-    return date.format(time)+' · '+(count===null?(ru?'нет данных':'no data'):count+' '+eps(count,l))
+    return date.format(time)+' · '+(count===null?text.noData.toLowerCase():count+' '+eps(count,l))
   }
-  const weekdays=ru?['Пн','Вт','Ср','Чт','Пт','Сб','Вс']:['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
+  const weekdays=text.weekdays
   const shift=(delta:number)=>{pick(null);page(offset+delta)}
   const columns=cells.length/7
   return <div className="calendar">
     <div className="heatInfo">
-      <span aria-live="polite">{active>=0?name(active):ru?'Нет данных':'No data'}</span>
+      <span aria-live="polite">{active>=0?name(active):text.noData}</span>
       {pages>1&&<div>
-        <button disabled={offset+1>=pages} onClick={()=>shift(1)} aria-label={ru?'Раньше':'Earlier'}><ChevronLeftIcon/></button>
-        <button disabled={!offset} onClick={()=>shift(-1)} aria-label={ru?'Позже':'Later'}><ChevronRightIcon/></button>
+        <button disabled={offset+1>=pages} onClick={()=>shift(1)} aria-label={text.earlier}><ChevronLeftIcon/></button>
+        <button disabled={!offset} onClick={()=>shift(-1)} aria-label={text.later}><ChevronRightIcon/></button>
       </div>}
     </div>
-    <div className="heatGrid" style={{gridTemplateColumns:'auto repeat('+columns+', minmax(0,1fr))'}} role="group" aria-label={ru?'Календарь активности':'Activity calendar'}>
+    <div className="heatGrid" style={{gridTemplateColumns:'auto repeat('+columns+', minmax(0,1fr))'}} role="group" aria-label={text.activityCalendar}>
       {weekdays.map((s,i)=><small style={{gridColumn:1,gridRow:i+2}} key={s}>{i%2===0?s:''}</small>)}
       {cells.map(({time},i)=>{
         const date=new Date(time)
@@ -43,7 +44,7 @@ export function Heatmap({points,l}:{points:Map<number,number>,l:Language}){
         }}/>)}
     </div>
     <div className="heatLegend">
-      <span><i data-heat="unknown"/>{ru?'Нет данных':'No data'}</span>
+      <span><i data-heat="unknown"/>{text.noData}</span>
       {['0','1–2','3–5','6–9','10+'].map((s,i)=><span key={i}><i data-heat={i}/>{s}</span>)}
     </div>
   </div>
