@@ -1,8 +1,10 @@
 /* Profile shortcuts and sharing */
 .profileActions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:18px }
+.profileActions>a { flex-basis:100% }
 .profileActions button { font-size:.8125rem; min-height:36px; padding-inline:13px }
 .profileActions button:is([aria-pressed=true],[aria-expanded=true]) { border-color:var(--muted); background:var(--hover) }
 .profileActions [aria-pressed=true] svg { color:var(--accent) }
+.onlineIndicator { position:absolute; z-index:1; right:2px; bottom:2px; width:15px; height:15px; background:#24ac62; border:3px solid var(--bg) }
 .masthead>small { margin:10px var(--pad) 0 }
 .qrPanel { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; width:min(100%,320px,max(228px,calc(81dvh - 232px))); justify-self:center; margin-top:4px }
 .qrPrint { position:relative; display:block; aspect-ratio:320/394; outline:1px solid var(--line) }

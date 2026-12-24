@@ -8,6 +8,7 @@ import {
 import {address,browse,defaultProfileId,idOf,metrics,profileParam,quantity,settings,shortDate,value} from '@/lib/profile'
 import type {Options,Profile,Title,Language} from '@/lib/profile'
 import {brand,copy,profileTitle,sourceUrl,indexPolicy} from '@/lib/brand'
+import { messages } from '@/lib/i18n'
 import {getCover,lookup,Problem} from '@/lib/api'
 import {Picture,BadgeIcon} from './media'
 import {readPin,resolveId,savePin} from '@/lib/home'
@@ -30,7 +31,7 @@ function Dialog({name,close,children}:{name:string,close:()=>void,children:React
   </dialog>
 }
 function ProfileHeader({p,o,children}:{p:Profile,o:Options,children:ReactNode}){
-  const l=o.lang,ru=l==='ru',friends=p.friends
+  const l=o.lang,ru=l==='ru',friends=p.friends,t=messages(l)
   const [cover,setCover]=useState<string|null>(p.private?'':null)
   useEffect(()=>{
     const controller=new AbortController()
@@ -41,7 +42,7 @@ function ProfileHeader({p,o,children}:{p:Profile,o:Options,children:ReactNode}){
   return <section className="masthead">
     {cover!==''&&<div className="coverStrip">{cover===null?<span className="skeleton fill" aria-hidden/>:
       <Picture priority src={cover} alt={ru?'Баннер канала':'Channel banner'} failed={()=>setCover(cover===p.cover?'':p.cover)} fallback={null}/>}</div>}
-    <div className="face portrait"><Picture priority src={p.avatar} alt={p.login} fallback={Array.from(p.login)[0]}/></div>
+    <div className="face portrait"><Picture priority src={p.avatar} alt={p.login} fallback={Array.from(p.login)[0]} />{p.is_online&&<span className="onlineIndicator" aria-label={t.activity.online} title={t.activity.online} />}</div>
     <div className="identity">
       <div className="profileName">
         {p.score!==null&&<span className="score" data-sign={Math.sign(p.score)} title={scoreLabel} aria-label={scoreLabel+' '+value(p.score,l)}>{value(p.score,l)}</span>}

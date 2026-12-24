@@ -54,11 +54,12 @@ export function shortDate(n:number,l:Language,month=false){
   if(month&&l==='ru'){const d=new Date(n);return ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getUTCMonth()]+' '+d.getUTCFullYear()}
   return new Date(n).toLocaleDateString(l,month?{month:'long',year:'numeric',timeZone:'UTC'}:{day:'numeric',month:'short',timeZone:'UTC'}).replace(/ г\.|\.$/g,'');
 }
-export type Title={id:string;ru:string;en:string;image:string;year:string;score:number|null;episodes:number|null;genres:string;lastViewedAt:number;lastEpisode:string;completed:boolean|null};
+export type Title={ id: string; ru: string; en: string; image: string; year: string; score: number|null; episodes: number|null; genres: string; lastViewedAt: number; lastEpisode: string; watchType: 'episode'|'online'|'other'; completed: boolean|null };
 export type Badge={name:string;image:string;description:string};
 export type Taste={name:string;percentage:number};
 export type Profile={
   id:string;login:string;avatar:string;
+  is_online: boolean;
   private:boolean;hideStats:boolean;description:string;since:number;cover:string;
   friends:number|null;badge:Badge|null;
   counts:(number|null)[];episodes:number|null;time:number|null;favorites:number|null;score:number|null;

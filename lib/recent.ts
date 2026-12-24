@@ -1,15 +1,17 @@
 import {BookmarkSortType, BookmarkType} from 'anixapi'
 import {listing} from './api'
+import { messages } from './i18n'
 import type {Language,Profile,Title} from './profile'
 
 const minute=60_000,hour=60*minute,day=24*hour
-export const freshWindow=5*minute
+export const episodeWindow=25*minute
+export const onlineWindow=90*minute
 const relative={
   ru:new Intl.RelativeTimeFormat('ru',{numeric:'always'}),
   en:new Intl.RelativeTimeFormat('en',{numeric:'always'})
 }
 export type WatchLabel={
-  status:'completed'|'recent'|'elapsed'|'old'
+  status: 'completed'|'watching'|'elapsed'
   text:string
   episode?:string
   nextAt:number
@@ -18,33 +20,38 @@ export type WatchLabel={
 function episodeText(name:string,lang:Language){
   const match=name.match(/^(?:серия |episode )?(\d+(?:[.,]\d+)?)(?: серия)?$/i)
   if(!match)return name
-  return (lang==='ru'?'Серия ':'Episode ')+match[1]
+  return messages(lang).activity.episode+match[1]
 }
 
-// Keep the same UTC time on the anniversary, clamping Jan 31 to Feb 28/29.
-function monthAfter(start:number){
-  const date=new Date(start)
-  const d=date.getUTCDate()
-  date.setUTCMonth(date.getUTCMonth()+2,0)
-  date.setUTCDate(Math.min(d,date.getUTCDate()))
-  return date.getTime()
+function viewingWindow(t: Title) {
+  return t.watchType==='episode'? episodeWindow:t.watchType==='online'? onlineWindow:0
 }
 
-export function watchLabel(t:Title,finished:ReadonlySet<string>,now:number,l:Language='ru'):WatchLabel|null{
-  const ru=l==='ru'
+export function activeWatchIndex(titles: readonly Title[],finished: ReadonlySet<string>,now: number,isOnline: boolean) {
+  if(!isOnline) return -1
+  let latest=-1,latestAt=0
+  titles.forEach((t,index) => {
+    const age=now-t.lastViewedAt,window=viewingWindow(t)
+    if(t.completed===true||finished.has(t.id)||!window||age<0||age>=window) return
+    if(t.lastViewedAt>latestAt) { latest=index; latestAt=t.lastViewedAt }
+  })
+  return latest
+}
+
+export function watchLabel(t: Title,finished: ReadonlySet<string>,now: number,l: Language='ru',isOnline=false,active=false): WatchLabel|null {
+  const text=messages(l).activity
   if(t.completed===true||(t.completed===null&&finished.has(t.id)))
-    return {status:'completed',text:ru?'ДОСМОТРЕЛ':'COMPLETED',nextAt:Infinity}
+    return { status: 'completed',text: text.completed,nextAt: Infinity }
   const start=t.lastViewedAt,age=now-start
   if(!Number.isFinite(start)||start<=0||age<0)return null
   const detail=t.lastEpisode?{episode:episodeText(t.lastEpisode,l)}:{}
-  if(age<freshWindow)
-    return {status:'recent',text:ru?'СОВСЕМ НЕДАВНО':'JUST WATCHED',nextAt:start+freshWindow,...detail}
-  const end=monthAfter(start)
-  if(now>end)return {status:'old',text:ru?'Давно':'A long time ago',nextAt:Infinity,...detail}
+  const window=viewingWindow(t)
+  if(isOnline&&active&&window&&age<window)
+    return { status: 'watching',text: text.watching,nextAt: start+window,...detail }
   const step=age<hour?minute:age<day?hour:day
   const unit=step===minute?'minute':step===hour?'hour':'day'
   const n=Math.floor(age/step)
-  return {status:'elapsed',text:relative[l].format(-n,unit),nextAt:Math.min(start+(n+1)*step,end+1),...detail}
+  return { status: 'elapsed',text: relative[l].format(-n,unit),nextAt: start+(n+1)*step,...detail }
 }
 
 const completed=BookmarkType.Completed

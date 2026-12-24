@@ -9,6 +9,7 @@ import {imageSource} from '@/lib/media'
 
 import {iframeCode,shareTargets,type WidgetSize} from '@/lib/share'
 import {brand,profileTitle,slug} from '@/lib/brand'
+import { messages } from '@/lib/i18n'
 import {siWhatsapp,siTelegram,siVk,siFacebook,siX} from 'simple-icons'
 
 const marks={whatsapp:siWhatsapp,telegram:siTelegram,vk:siVk,facebook:siFacebook,x:siX}
@@ -19,10 +20,10 @@ export function Mark(){
   return <span className="mark"><i aria-hidden="true"/><span>{brand.slice(0,3)}<b>{brand.slice(3)}</b></span></span>
 }
 export function Embed({p,o,variant,origin}:{variant:View,origin:string}&Props){
-  const ru=o.lang==='ru'
+  const ru=o.lang==='ru',text=messages(o.lang)
   return <a className={'widget '+variant} href={address(origin,p.id,o,'full')} target="_blank" rel="noopener noreferrer">
     <div className="minihero">
-      <span className="face"><Picture src={p.avatar} fallback={p.login[0]}/></span>
+      <span className="face"><Picture src={p.avatar} fallback={p.login[0]} />{p.is_online&&<span className="onlineIndicator" aria-label={text.activity.online} title={text.activity.online} />}</span>
       <div className="miniIdentity"><strong>{p.score!==null&&<span className="miniScore">{p.score}</span>}{p.login}</strong>{variant==='compact'&&<small>{'ID '+p.id}</small>}</div>
       {p.badge&&<BadgeIcon badge={p.badge}/>}
       {o.branding&&<Mark/>}
