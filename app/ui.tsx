@@ -18,7 +18,7 @@ import {Charts} from './charts'
 import {Library,Recent,Taste,TitleView} from './library'
 import {Mark,Embed,Share,StylePanel} from './share'
 
-function Dialog({name,close,children}:{name:string,close:()=>void,children:ReactNode}){
+function Dialog({name,close,children,l}:{name:string,close:()=>void,children:ReactNode,l:Language}){
   const el=useRef<HTMLDialogElement>(null)
   useEffect(()=>{
     const node=el.current!
@@ -26,41 +26,41 @@ function Dialog({name,close,children}:{name:string,close:()=>void,children:React
     return ()=>node.close()
   },[])
   return <dialog aria-label={name} ref={el} onCancel={close} onClick={e=>{if(e.target===el.current)close()}}>
-    <div className="modal"><div className="row"><h2>{name}</h2><button className="iconbtn" aria-label={document.documentElement.lang==='en'?'Close':'Закрыть'} onClick={close}><Cross2Icon/></button></div>
+    <div className="modal"><div className="row"><h2>{name}</h2><button className="iconbtn" aria-label={messages(l).app.close} onClick={close}><Cross2Icon/></button></div>
     {children}</div>
   </dialog>
 }
 function ProfileHeader({p,o,children}:{p:Profile,o:Options,children:ReactNode}){
-  const l=o.lang,ru=l==='ru',friends=p.friends,t=messages(l)
+  const l=o.lang,t=messages(l),friends=p.friends
   const [cover,setCover]=useState<string|null>(p.private?'':null)
   useEffect(()=>{
     const controller=new AbortController()
     getCover(p,controller.signal).then(src=>{if(!controller.signal.aborted)setCover(src)})
     return ()=>controller.abort()
   },[p])
-  const scoreLabel=ru?'Рейтинг':'Rating'
+  const scoreLabel=t.app.score
   return <section className="masthead">
     {cover!==''&&<div className="coverStrip">{cover===null?<span className="skeleton fill" aria-hidden/>:
-      <Picture priority src={cover} alt={ru?'Баннер канала':'Channel banner'} failed={()=>setCover(cover===p.cover?'':p.cover)} fallback={null}/>}</div>}
+      <Picture priority src={cover} alt={t.app.channelBanner} failed={()=>setCover(cover===p.cover?'':p.cover)} fallback={null}/>}</div>}
     <div className="face portrait"><Picture priority src={p.avatar} alt={p.login} fallback={Array.from(p.login)[0]} />{p.is_online&&<span className="onlineIndicator" aria-label={t.activity.online} title={t.activity.online} />}</div>
     <div className="identity">
       <div className="profileName">
         {p.score!==null&&<span className="score" data-sign={Math.sign(p.score)} title={scoreLabel} aria-label={scoreLabel+' '+value(p.score,l)}>{value(p.score,l)}</span>}
-        <h1><a href={browse(p.id)} target="_blank" rel="noreferrer" title={ru?'Открыть в Anixart':'View on Anixart'}>{p.login}</a></h1>
+        <h1><a href={browse(p.id)} target="_blank" rel="noreferrer" title={t.app.viewOnAnixart}>{p.login}</a></h1>
         {p.badge&&<BadgeIcon badge={p.badge}/>}
       </div>
       {p.description&&<p dir="auto" className={/[─-╿]/.test(p.description)?'boxArt':''}>{p.description}</p>}
       {!!p.social.length&&<div className="social">{p.social.map(s=><a rel="noreferrer" target="_blank" key={s.name} href={s.url}>{s.name}</a>)}</div>}
       {(!!p.since||friends!==null)&&<div className="meta">
-        {!!p.since&&<span><CalendarIcon/>{ru?'С ':'Since '}{shortDate(p.since,l,true)}</span>}
-        {friends!==null&&<span><PersonIcon/>{value(friends,l)} {quantity(friends,l,['друг','друга','друзей'],'friend')}</span>}
+        {!!p.since&&<span><CalendarIcon/>{t.app.since}{shortDate(p.since,l,true)}</span>}
+        {friends!==null&&<span><PersonIcon/>{value(friends,l)} {quantity(friends,l,t.app.friendForms,t.app.friendForms[0])}</span>}
       </div>}
     </div>
     {children}
   </section>
 }
-function HeaderSkeleton({ru,embed}:{ru:boolean,embed:boolean}){
-  return <div className={embed?'loader miniLoad':'loader masthead'} role="status" aria-busy="true" aria-label={ru?'Загрузка профиля':'Loading profile'}>
+function HeaderSkeleton({l,embed}:{l:Language,embed:boolean}){
+  return <div className={embed?'loader miniLoad':'loader masthead'} role="status" aria-busy="true" aria-label={messages(l).app.loadingProfile}>
     {!embed&&<div className="coverStrip skeleton"/>}
     <div className="face portrait"><span className="skeleton fill"/></div>
     <div className="skeleton lineName"/>
@@ -76,29 +76,29 @@ function Stats({p,l}:{p:Profile,l:Language}){
 type ViewProps={p:Profile,o:Options,select:(t:Title)=>void,pinned:string,togglePin:()=>void,pinFailed:boolean}
 function ProfileView({p,o,select,pinned,togglePin,pinFailed}:ViewProps){
   const [comparing,compare]=useState(false),fixed=pinned===p.id
-  const l=o.lang,ru=l==='ru',[tab,change]=useState(0),[section,set]=useState(2)
+  const l=o.lang,t=messages(l),[tab,change]=useState(0),[section,set]=useState(2)
   const open=(s:number)=>{change(1);set(s)}
-  const labels=ru?['Обзор','Библиотека','Оценки']:['Overview','Library','Ratings']
+  const labels=t.app.tabs
   return <>
     <ProfileHeader p={p} o={o}>
       <div className="profileActions">
         <button className="subtle" onClick={togglePin} aria-pressed={fixed}
-          title={fixed?ru?'Открепить от главной':'Unpin from home':ru?'Открывать этот профиль на главной':'Open this profile on the home page'}>
+          title={fixed?t.app.unpinFromHome:t.app.openProfileOnHome}>
           {fixed?<DrawingPinFilledIcon/>:<DrawingPinIcon/>}
-          {fixed?ru?'Открепить':'Unpin':ru?'Закрепить':'Pin profile'}
+          {fixed?t.app.unpin:t.app.pin}
         </button>
         {!p.private&&!p.hideStats&&<button className="subtle" aria-expanded={comparing} onClick={()=>compare(!comparing)}>
-          {comparing?<ArrowLeftIcon/>:<ColumnsIcon/>}{comparing?ru?'К профилю':'Back to profile':ru?'Сравнить':'Compare'}
+          {comparing?<ArrowLeftIcon/>:<ColumnsIcon/>}{comparing?t.app.backToProfile:t.app.compare}
         </button>}
         <a className="subtle" href={`https://anixart-app.com/profile/${p.id}`} target="_blank" rel="noreferrer">
-          {ru?'Открыть в Anixart':'Open in Anixart'}<ArrowTopRightIcon/>
+          {t.app.openAnixart}<ArrowTopRightIcon/>
         </a>
       </div>
-      {pinFailed&&<small role="alert">{ru?'Браузер запретил сохранять настройки':'Browser storage is unavailable'}</small>}
+      {pinFailed&&<small role="alert">{t.app.storageUnavailable}</small>}
     </ProfileHeader>
-    {p.private||p.hideStats?<div className="empty"><LockClosedIcon/>{p.private?ru?'Профиль закрыт владельцем':'This profile is private':ru?'Владелец скрыл статистику':'Stats are private'}</div>:comparing?
+    {p.private||p.hideStats?<div className="empty"><LockClosedIcon/>{p.private?t.app.privateOwner:t.app.statsPrivate}</div>:comparing?
       <Comparison p={p} o={o} pinned={pinned} close={()=>compare(false)}/>:<>
-      <nav aria-label={ru?'Профиль':'Profile'} className="tabs">{labels.map((label,i)=>
+      <nav aria-label={t.app.profile} className="tabs">{labels.map((label,i)=>
         <button key={i} aria-pressed={tab===i} onClick={()=>change(i)}>{label}</button>)}</nav>
       {tab===0?<div className="overview">
         <Stats p={p} l={l}/><Charts p={p} l={l} open={open}/>
@@ -107,14 +107,15 @@ function ProfileView({p,o,select,pinned,togglePin,pinFailed}:ViewProps){
     </>}
   </>
 }
-function explain(status:number,ru:boolean){
+function explain(status:number,l:Language){
+  const errors=messages(l).app.errors
   switch(status){
-    case 400:return ru?'Введите числовой ID профиля Anixart':'Enter a numeric Anixart profile ID'
-    case 404:return ru?'Профиль не найден':'Profile not found'
-    case 410:return ru?'Профиль удалён':'This account was deleted'
-    case 403:return ru?'Anixart ограничил доступ к данным':'Anixart denied access to this data'
-    case 429:return ru?'Слишком много запросов. Попробуйте позже.':'Too many requests. Try again later.'
-    default:return ru?'Не удалось связаться с Anixart':'Could not reach Anixart'
+    case 400:return errors.invalidId
+    case 404:return errors.notFound
+    case 410:return errors.deleted
+    case 403:return errors.denied
+    case 429:return errors.tooManyRequests
+    default:return errors.unreachable
   }
 }
 type Popup='style'|'share'|Title|null
@@ -125,7 +126,7 @@ export default function App(){
   const [p,show]=useState<Profile|null>(null),[error,fail]=useState(0)
   const [popup,dialog]=useState<Popup>(null),[menu,langs]=useState(false)
   const search=useRef<HTMLInputElement>(null),picker=useRef<HTMLDivElement>(null)
-  const ru=o.lang==='ru',embed=o.view!=='full'
+  const text=messages(o.lang),embed=o.view!=='full'
   const [pinned,pin]=useState(()=>embed?'':readPin()),[pinFailed,pinError]=useState(false)
   const target=resolveId(current,pinned,embed)
   function togglePin(){
@@ -194,34 +195,34 @@ export default function App(){
     e.preventDefault()
     const id=idOf(input.trim())
     if(!id){
-      search.current?.setCustomValidity(explain(400,ru))
+      search.current?.setCustomValidity(explain(400,o.lang))
       search.current?.reportValidity()
       return
     }
     go(id)
   }
-  const find=ru?'Открыть профиль по ID':'Open profile by ID',label=ru?'ID профиля':'Profile ID',share=ru?'Поделиться':'Share'
-  const dialogName=popup==='style'?ru?'Оформление':'Appearance':popup==='share'?share:ru?'Об аниме':'Anime details'
+  const find=text.app.openById,label=text.app.profileId,share=text.app.share
+  const dialogName=popup==='style'?text.app.appearance:popup==='share'?share:text.app.animeDetails
   const css={'--accent':'#'+o.accent} as CSSProperties
-  const loading=<HeaderSkeleton ru={ru} embed={embed}/>
-  const message=error?<div className="error" role="alert"><h2>{explain(error,ru)}</h2><div>{![400,404,410].includes(error)&&<button className="primary" onClick={()=>retry(trial+1)}><ReloadIcon/>{ru?'Повторить':'Retry'}</button>}
-    {!embed&&current===null&&pinned&&<button className="subtle" onClick={togglePin}>{ru?'Открепить':'Unpin'}</button>}
-    {!embed&&current!==null&&<button className="subtle" onClick={()=>go(null)}>{ru?'На главную':'Home'}</button>}</div></div>:loading
+  const loading=<HeaderSkeleton l={o.lang} embed={embed}/>
+  const message=error?<div className="error" role="alert"><h2>{explain(error,o.lang)}</h2><div>{![400,404,410].includes(error)&&<button className="primary" onClick={()=>retry(trial+1)}><ReloadIcon/>{text.app.retry}</button>}
+    {!embed&&current===null&&pinned&&<button className="subtle" onClick={togglePin}>{text.app.unpin}</button>}
+    {!embed&&current!==null&&<button className="subtle" onClick={()=>go(null)}>{text.app.home}</button>}</div></div>:loading
   return <div className={'app '+(embed?'embed ':'')+(o.transparent?'transparent ':'')+(o.animated?'animated':'')} style={css} data-theme={o.theme}>
     {embed?p?<Embed origin={origin} o={o} p={p} variant={o.view}/>:message:<>
-    <a className="skip" href="#content">{ru?'К профилю':'Skip to profile'}</a>
+    <a className="skip" href="#content">{text.app.skipToProfile}</a>
     <header><div className="wrap top">
       <a className="brand" href={address(origin,null,o)} onClick={e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();go(null)}}}><Mark/></a>
       <form role="search" noValidate onSubmit={onSubmit}>
         <button type="submit" aria-label={find}><MagnifyingGlassIcon/></button>
         <input ref={search} type="text" inputMode="numeric" autoComplete="off" spellCheck={false} required placeholder={label} aria-label={label} enterKeyHint="go" value={input} onChange={e=>write(e.target.value)}/>
-        {input?<button type="button" aria-label={ru?'Очистить':'Clear'} onClick={()=>{write('');search.current?.focus()}}><Cross2Icon/></button>:<kbd>/</kbd>}
+        {input?<button type="button" aria-label={text.app.clear} onClick={()=>{write('');search.current?.focus()}}><Cross2Icon/></button>:<kbd>/</kbd>}
       </form>
       <div className="actions">
         <div className="picker" ref={picker}><button className="language" onClick={()=>langs(!menu)} aria-expanded={menu}><GlobeIcon/>{o.lang.toUpperCase()}<ChevronDownIcon/></button>
-          {menu&&<div className="langmenu">{(['ru','en'] as const).map((k,i)=><button key={k} onClick={()=>update({...o,lang:k})}>{['Русский','English'][i]}{o.lang===k&&<CheckIcon/>}</button>)}</div>}
+          {menu&&<div className="langmenu">{(['ru','en'] as const).map((k,i)=><button key={k} onClick={()=>update({...o,lang:k})}>{text.app.languageNames[i]}{o.lang===k&&<CheckIcon/>}</button>)}</div>}
         </div>
-        <button className="iconbtn appearance" title={ru?'Оформление':'Appearance'} aria-label={ru?'Оформление':'Appearance'} onClick={()=>dialog('style')}><MixerHorizontalIcon/></button>
+        <button className="iconbtn appearance" title={text.app.appearance} aria-label={text.app.appearance} onClick={()=>dialog('style')}><MixerHorizontalIcon/></button>
         <div className="separator"/>
         <button className="primary share" disabled={!p} aria-label={share} onClick={()=>dialog('share')}><Share1Icon/><span>{share}</span></button>
       </div>
@@ -235,7 +236,7 @@ export default function App(){
         <a href={sourceUrl} target="_blank" rel="noreferrer"><GitHubLogoIcon/>Source Code</a>
       </div>
     </footer>
-    {popup&&p&&<Dialog name={dialogName} close={()=>dialog(null)}>{popup==='style'?<StylePanel o={o} update={update}/>:popup==='share'?<Share o={o} p={p}/>:<TitleView item={popup} l={o.lang}/>}</Dialog>}
+    {popup&&p&&<Dialog name={dialogName} close={()=>dialog(null)} l={o.lang}>{popup==='style'?<StylePanel o={o} update={update}/>:popup==='share'?<Share o={o} p={p}/>:<TitleView item={popup} l={o.lang}/>}</Dialog>}
     </>}
   </div>
 }

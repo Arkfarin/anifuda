@@ -8,6 +8,7 @@ import {Picture} from './media'
 import type {Title,Profile,Language,ListResult} from '@/lib/profile'
 import {order,value,eps} from '@/lib/profile'
 import {Empty,sections} from './charts'
+import { messages } from '@/lib/i18n'
 type Props={p:Profile,l:Language}
 type Select={select:(item:Title)=>void}
 export function Shelves({items,l,select,labels}:{items:Title[],l:Language,labels?:(WatchLabel|null)[]}&Select){
@@ -37,6 +38,7 @@ function WatchTag({label}:{label:WatchLabel}){
   </span>
 }
 export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
+  const text=messages(l).library
   const [finished,setFinished]=useState<ReadonlySet<string>>(()=>new Set())
   const [now,setNow]=useState(Date.now)
   const section=useRef<HTMLElement>(null)
@@ -70,7 +72,7 @@ export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
     return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',refresh)}
   },[nextAt,now])
   if(!p.history.length)return null
-  return <section ref={section} className="recent"><h2>{l==='ru'?'Недавние просмотры':'Recently watched'}</h2>
+  return <section ref={section} className="recent"><h2>{text.recentlyWatched}</h2>
     <Shelves items={items} l={l} select={select} labels={labels}/></section>
 }
 export function LoadingShelf(){
@@ -78,7 +80,7 @@ export function LoadingShelf(){
     <div key={i}><div className="frame skeleton"/><div className="skeleton lineCaption"/></div>)}</div>
 }
 export function Library({p,l,section,open,select}:Props&Select&{section:number,open:(n:number)=>void}){
-  const ru=l==='ru',[list,set]=useState<ListResult|null>(null),[page,load]=useState(0),[fail,error]=useState(false),[trial,retry]=useState(0),[pending,wait]=useState(false)
+  const text=messages(l).library,[list,set]=useState<ListResult|null>(null),[page,load]=useState(0),[fail,error]=useState(false),[trial,retry]=useState(0),[pending,wait]=useState(false)
   const labels=sections(l)
   useEffect(()=>{
     if(p.hideStats)return
@@ -89,20 +91,20 @@ export function Library({p,l,section,open,select}:Props&Select&{section:number,o
     }).catch(()=>{if(!controller.signal.aborted)error(true)}).finally(()=>{if(!controller.signal.aborted)wait(false)})
     return ()=>controller.abort()
   },[p,section,page,trial])
-  if(p.hideStats)return <div className="panel"><Empty hidden ru={ru}/></div>
+  if(p.hideStats)return <div className="panel"><Empty hidden l={l}/></div>
   const items=list?.titles||[]
   return <section className="library" aria-busy={pending}>
     <div className="choices">{order.map(i=><button key={i} aria-pressed={section===i} onClick={()=>open(i)}>{labels[i]}{p.counts[i]!=null&&<span>{value(p.counts[i],l)}</span>}</button>)}</div>
-    {items.length>0?<Shelves items={items} l={l} select={select}/>:!fail&&list&&<Empty ru={ru}/>}
+    {items.length>0?<Shelves items={items} l={l} select={select}/>:!fail&&list&&<Empty l={l}/>}
     {!fail&&(!list||pending)&&<LoadingShelf/>}
-    {fail?<div className="empty">{ru?'Список недоступен':'List unavailable'}<button className="subtle" onClick={()=>{error(false);retry(trial+1)}}>{ru?'Повторить':'Retry'}</button></div>:list&&list.pages>page+1&&<button className="subtle more" disabled={pending} onClick={()=>load(page+1)}>{pending?<ReloadIcon className="spin"/>:ru?'Ещё':'Load more'}</button>}
+    {fail?<div className="empty">{text.listUnavailable}<button className="subtle" onClick={()=>{error(false);retry(trial+1)}}>{text.retry}</button></div>:list&&list.pages>page+1&&<button className="subtle more" disabled={pending} onClick={()=>load(page+1)}>{pending?<ReloadIcon className="spin"/>:text.more}</button>}
   </section>
 }
 export function Taste({p,l}:Props){
-  const ru=l==='ru',labels=ru?['Жанр','Тема','Аудитория']:['Genre','Theme','Audience']
+  const ru=l==='ru',text=messages(l).library,labels=text.tasteCategories
   const rows=p.taste.flatMap((group,index)=>group.map(t=>({...t,category:labels[index]})))
   if(!rows.length)return null
-  return <section className="prefs"><h2>{ru?'Предпочтения':'Preferences'}</h2>
+  return <section className="prefs"><h2>{text.preferences}</h2>
     <ul className="bars">{rows.map(({name,percentage,category},i)=><li key={i}>
       <span>{ru?name.charAt(0).toUpperCase()+name.slice(1):translateGenre(name)}<small>{category}</small></span>
       <div className="track"><i style={{width:Math.min(100,percentage)+'%'}}/></div><b>{value(percentage,l)}%</b>

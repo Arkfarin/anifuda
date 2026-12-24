@@ -6,18 +6,20 @@ import {daily,period} from '@/lib/activity'
 import {Heatmap} from './calendar'
 import {allCount,order,shortDate,value,quantity,eps} from '@/lib/profile'
 import type {Profile,Language} from '@/lib/profile'
+import { messages } from '@/lib/i18n'
 
-export const sections=(l:Language)=>l==='ru'?['Смотрю','В планах','Просмотрено','Отложено','Брошено','Оценки']:['Watching','Plan to watch','Completed','On hold','Dropped','Ratings']
-export function Empty({hidden=false,ru}:{hidden?:boolean,ru:boolean}){
-  return <div className="empty">{hidden&&<LockClosedIcon/>}{hidden?ru?'Статистика скрыта':'Stats are private':ru?'Пока нет данных':'No data yet'}</div>
+export const sections=(l:Language)=>messages(l).charts.sections
+export function Empty({hidden=false,l}:{hidden?:boolean,l:Language}){
+  const text=messages(l).charts
+  return <div className="empty">{hidden&&<LockClosedIcon/>}{hidden?text.statsPrivate:text.noDataYet}</div>
 }
 
 type Props={p:Profile,l:Language}
 function ActivityPlot({p,l}:Props){
   const [span,setSpan]=useState(30),[hover,point]=useState<number|null>(null)
   const points=daily(p.days)
-  const ru=l==='ru',d=period(points,span),total=d.reduce((n,i)=>n+(i.count??0),0)
-  const label=(i:number)=>shortDate(d[i].time,l)+' · '+(d[i].count??(ru?'нет данных':'no data'))
+  const text=messages(l).charts,d=period(points,span),total=d.reduce((n,i)=>n+(i.count??0),0)
+  const label=(i:number)=>shortDate(d[i].time,l)+' · '+(d[i].count??messages(l).calendar.noData.toLowerCase())
   const step=Math.max(1,Math.ceil(Math.max(...d.map(i=>i.count??0),0)/4))
   const active=hover??d.length-1
   const ticks=Math.min(7,d.length)
@@ -28,14 +30,14 @@ function ActivityPlot({p,l}:Props){
   }
   return <article className="plot">
     <div className="row plotControls">
-      <h2>{ru?'Активность':'Activity'}</h2>
+      <h2>{text.activity}</h2>
       {!!p.days.length&&<div className="switch">
-        {[7,30,0].map(n=><button key={n} aria-pressed={n===span} onClick={()=>{setSpan(n);point(null)}}>{n?n+(ru?' дней':' days'):ru?'Календарь':'Calendar'}</button>)}
+        {[7,30,0].map(n=><button key={n} aria-pressed={n===span} onClick={()=>{setSpan(n);point(null)}}>{n?n+text.days:text.calendar}</button>)}
       </div>}
     </div>
-    {!span&&points.size?<Heatmap points={points} l={l}/>:!d.length?<Empty hidden={p.hideStats} ru={ru}/>:<>
-      <div className="plotHint">{value(total,l)} {eps(total,l)} {ru?'за период':'in this period'}</div>
-      <div className="plotArea" tabIndex={0} role="slider" aria-label={ru?'Эпизоды по дням':'Daily episodes'}
+    {!span&&points.size?<Heatmap points={points} l={l}/>:!d.length?<Empty hidden={p.hideStats} l={l}/>:<>
+      <div className="plotHint">{value(total,l)} {eps(total,l)} {text.inThisPeriod}</div>
+      <div className="plotArea" tabIndex={0} role="slider" aria-label={text.dailyEpisodes}
         aria-valuemin={1} aria-valuemax={d.length} aria-valuenow={active+1}
         aria-valuetext={label(active)}
         onKeyDown={e=>{
@@ -63,13 +65,13 @@ function ActivityPlot({p,l}:Props){
 }
 
 function Breakdown({p,l,open}:Props&{open:(s:number)=>void}){
-  const ru=l==='ru',n=allCount(p),labels=sections(l)
+  const text=messages(l).charts,n=allCount(p),labels=sections(l)
   return <article className="breakdown">
     <div className="row">
-      <h2>{ru?'Библиотека':'Library'}</h2>
-      {n!==null&&<span>{value(n,l)} {quantity(n,l,['тайтл','тайтла','тайтлов'],'title')}</span>}
+      <h2>{text.library}</h2>
+      {n!==null&&<span>{value(n,l)} {quantity(n,l,text.titleForms,text.title)}</span>}
     </div>
-    {n===null?<Empty hidden={p.hideStats} ru={ru}/>:<div className="legend">
+    {n===null?<Empty hidden={p.hideStats} l={l}/>:<div className="legend">
       {order.map(i=><button key={i} disabled={p.hideStats} onClick={()=>open(i)}>
         <span>{labels[i]}</span>
         <span className="track"><i style={{width:Number(p.counts[i])/(n||1)*100+'%'}}/></span>
