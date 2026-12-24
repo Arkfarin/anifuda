@@ -194,6 +194,7 @@ footer a:hover,.social a:hover,h1 a:hover { color:var(--ink); text-decoration:un
   font-size:clamp(.625rem,7.1cqi,.6875rem); line-height:1.2; font-weight:650; letter-spacing:.015em;
 }
 .watchTag[data-status=completed] { color:#fff; background:#101010 }
+.watchTag[data-status=watching] { color:#fff; background:#18894a }
 .watchTag:not([data-status=completed]) { flex-direction:column; align-items:flex-start; gap:3px }
 .watchEpisode {
   font-size:clamp(.6875rem,7.5cqi,.75rem); font-weight:500; letter-spacing:0;

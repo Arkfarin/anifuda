@@ -35,12 +35,18 @@ function lastEpisode(t:Obj){
   // A special or fractional episode can have a different name and playlist position.
   return name||idOf(episode.position)
 }
+function watchType(t: Obj): Profile['history'][number]['watchType'] {
+  const name=str(obj(t.last_view_episode).name).replace(/\s+/g,' ')
+  if(/^(смотреть онлайн|watch online)$/i.test(name)) return 'online'
+  if(/^(?:\d+(?:[.,]\d+)?\s*(?:серия|episode)|(?:серия|episode)\s*\d+(?:[.,]\d+)?)$/i.test(name)) return 'episode'
+  return 'other'
+}
 function titles(data:unknown):Title[]{
   return arr(data).map(t=>obj(t.release).id?{...obj(t.release),...t,id:obj(t.release).id}:t).map(t=>({
     id:idOf(t.id),ru:str(t.title_ru,200)||str(t.title_original,200),en:str(t.title_original,200)||str(t.title_ru,200),
     image:asset(t.image)||asset(t.poster),year:str(String(t.year||''),8),genres:str(t.genres,300),
     episodes:number(t.episodes_total),score:number(t.my_vote??t.your_vote),
-    lastViewedAt:stamp(t.last_view_timestamp),lastEpisode:lastEpisode(t),completed:completedStatus(t.profile_list_status)
+    lastViewedAt: stamp(t.last_view_timestamp),lastEpisode: lastEpisode(t),watchType: watchType(t),completed: completedStatus(t.profile_list_status)
   })).filter(t=>t.id&&t.ru)
 }
 function social(p:Obj){
@@ -70,7 +76,8 @@ export function normalize(raw:unknown):Profile{
   const hideStats=closed||flag(p.is_stats_hidden),hideCounts=closed||flag(p.is_counts_hidden);
   const count=(key:string)=>hideStats?null:number(p[key]);
   const days=hideStats?[]:arr(p.watch_dynamics).map(d=>({time:dayTime(stamp(d.timestamp),d.day), count:number(d.count)??-1})).filter(d=>d.time>0&&d.count>=0).sort((a,b)=>a.time-b.time);
-  return {id,login,avatar:asset(p.avatar),private:closed,hideStats,
+  return {
+    id,login,avatar: asset(p.avatar),is_online: p.is_online===true,private: closed,hideStats,
     description:closed?'':str(p.status,1000),since:closed?0:stamp(p.register_date),
     cover:!closed&&flag(p.theme_enabled)?asset(p.theme_background_url):'',
     badge:closed?null:activeBadge(p),friends:hideCounts?null:number(p.friend_count),

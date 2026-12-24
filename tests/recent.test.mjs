@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {normalize,listing} from '../lib/api.ts'
-import {freshWindow,resolveCompletions,watchLabel} from '../lib/recent.ts'
+import { activeWatchIndex,episodeWindow,onlineWindow,resolveCompletions,watchLabel } from '../lib/recent.ts'
 import {BookmarkType} from 'anixapi'
 
 const time=1797446034000, none=new Set()
@@ -14,16 +14,14 @@ const resolve=async p=>{
 }
 const page=(items,total=items.length)=>Response.json({code:0,content:items,total_count:total,total_page_count:Math.max(0,Math.ceil(total/25)-1)})
 
-test('history accepts seconds and milliseconds and switches to elapsed time at exactly five minutes',()=>{
-  assert.equal(freshWindow,300000)
+test('history accepts seconds and milliseconds and uses relative time while offline',() => {
+  assert.equal(episodeWindow,25*60000)
   for(const stamp of [time/1000,time,String(time/1000)]){
     const t=profile([release(1,{last_view_timestamp:stamp})]).history[0]
     assert.equal(t.lastViewedAt,time)
     assert.equal(watchLabel(t,none,time-1),null)
-    assert.equal(watchLabel(t,none,time).status,'recent')
-    assert.deepEqual(watchLabel(t,none,time+299999),{status:'recent',text:'СОВСЕМ НЕДАВНО',nextAt:time+300000})
-    assert.deepEqual(watchLabel(t,none,time+300000),{status:'elapsed',text:'5 минут назад',nextAt:time+360000})
-    assert.equal(watchLabel(t,none,time+300001).text,'5 минут назад')
+    assert.deepEqual(watchLabel(t,none,time),{ status: 'elapsed',text: '0 минут назад',nextAt: time+60000 })
+    assert.equal(watchLabel(t,none,time+25*60000).text,'25 минут назад')
   }
 })
 test('only the last view counts, not votes, broadcast status or episode numbers',()=>{
@@ -35,9 +33,9 @@ test('only the last view counts, not votes, broadcast status or episode numbers'
 test('explicit personal list takes priority, including completed and fresh at once',async t=>{
   const fetch=t.mock.method(globalThis,'fetch',()=>{throw Error('unexpected request')})
   const p=profile([3,'3',1,2,4,5].map((s,i)=>release(i+1,{profile_list_status:s,last_view_timestamp:time})))
-  assert.deepEqual(p.history.map(t=>watchLabel(t,none,time).status),['completed','completed','recent','recent','recent','recent'])
-  assert.equal(watchLabel(p.history[0],none,time+freshWindow).status,'completed')
-  assert.equal(watchLabel(p.history[2],new Set(['3']),time+freshWindow).text,'5 минут назад')
+  assert.deepEqual(p.history.map(t => watchLabel(t,none,time).status),['completed','completed','elapsed','elapsed','elapsed','elapsed'])
+  assert.equal(watchLabel(p.history[0],none,time+episodeWindow).status,'completed')
+  assert.equal(watchLabel(p.history[2],new Set(['3']),time+episodeWindow).text,'25 минут назад')
   await resolve(p)
   assert.equal(fetch.mock.callCount(),0)
 })
@@ -90,7 +88,7 @@ test('a failed check never invents completion or erases the time label',async t=
   t.mock.method(globalThis,'fetch',async()=>new Response('',{status:403}))
   const p=profile([release(1,{last_view_timestamp:time})])
   await assert.rejects(resolve(p),{status:403})
-  assert.equal(watchLabel(p.history[0],none,time).status,'recent')
+  assert.equal(watchLabel(p.history[0],none,time).status,'elapsed')
 })
 
 test('elapsed labels use the correct Russian case, full units and English equivalents',()=>{
@@ -108,39 +106,34 @@ test('elapsed labels use the correct Russian case, full units and English equiva
   assert.equal(label(1440*2+37).nextAt,time+3*86400000)
   assert.equal(watchLabel(t,new Set(['1']),time+40*86400000).status,'completed')
 })
-test('Давно starts strictly after one calendar month, including leap February and year boundaries',()=>{
-  for(const [start,end,days] of [
-    ['2026-01-31','2026-02-28',28],['2024-01-31','2024-02-29',29],
-    ['2026-12-15','2027-01-15',31],['2026-04-30','2026-05-30',30]
-  ]){
-    const t={lastViewedAt:Date.parse(start+'T10:22:30Z'),completed:false}
-    const at=Date.parse(end+'T10:22:30Z')
-    const label=watchLabel(t,none,at)
-    assert.ok(label.text.startsWith(days+' '))
-    assert.equal(label.nextAt,at+1)
-    assert.deepEqual(watchLabel(t,none,at+1),{status:'old',text:'Давно',nextAt:Infinity})
-    assert.equal(watchLabel(t,none,at+1,'en').text,'A long time ago')
-  }
+test('long-inactive watches keep a relative timestamp instead of switching to an old label',() => {
+  const t={ lastViewedAt: time,watchType: 'other',completed: false }
+  assert.deepEqual(watchLabel(t,none,time+40*86400000),{
+    status: 'elapsed',text: '40 дней назад',nextAt: time+41*86400000
+  })
+  assert.equal(watchLabel(t,none,time+40*86400000,'en').text,'40 days ago')
 })
 
-test('recent, elapsed and old labels show the last viewed episode, independent of episode totals',()=>{
+test('watching and elapsed labels show the last viewed episode, independent of episode totals',() => {
   const t=profile([release(1,{last_view_timestamp:time,last_view_episode:{name:'6 серия',position:6},episodes_released:11,episodes_total:12})]).history[0]
-  for(const age of [0,freshWindow,3600000,3*86400000,40*86400000]){
+  for(const age of [0,episodeWindow,3600000,3*86400000,40*86400000]) {
     assert.equal(watchLabel(t,none,time+age).episode,'Серия 6')
     assert.equal(watchLabel(t,none,time+age,'en').episode,'Episode 6')
   }
-  assert.equal(watchLabel(t,none,time).text,'СОВСЕМ НЕДАВНО')
-  assert.equal(watchLabel(t,none,time+40*86400000).text,'Давно')
+  assert.equal(watchLabel(t,none,time,'ru',true,true).text,'СЕЙЧАС СМОТРИТ')
+  assert.equal(watchLabel(t,none,time,'en',true,true).text,'WATCHING NOW')
+  assert.equal(watchLabel(t,none,time+40*86400000).text,'40 дней назад')
 })
 test('explicit and resolved completions both remove the episode line',()=>{
   const t=profile([release(1,{last_view_timestamp:time,last_view_episode:{name:'9 серия',position:9}})]).history[0]
   assert.equal(watchLabel(t,none,time).episode,'Серия 9')
-  for(const label of [watchLabel(t,new Set(['1']),time),watchLabel({...t,completed:true},none,time+freshWindow)]){
+  for(const label of [watchLabel(t,new Set(['1']),time),watchLabel({ ...t,completed: true },none,time+episodeWindow)]) {
     assert.equal(label.text,'ДОСМОТРЕЛ')
     assert.equal(label.episode,undefined)
   }
 })
-test('movies, online placeholders and missing episodes retain the timestamp by itself',()=>{
+test('view types have distinct online windows and unknown views stay elapsed',() => {
+  assert.equal(onlineWindow,90*60000)
   for(const fields of [
     {category:{id:2},last_view_episode:{name:'1 серия',position:1}},
     {category:{name:'Фильм'},last_view_episode:{position:1}},
@@ -150,10 +143,28 @@ test('movies, online placeholders and missing episodes retain the timestamp by i
     {last_view_episode:{position:0}}, {last_view_episode:null}, {episodes_total:12,episodes_released:7}
   ]){
     const t=profile([release(1,{last_view_timestamp:time,...fields})]).history[0]
-    assert.equal(watchLabel(t,none,time+freshWindow).text,'5 минут назад')
-    assert.equal(watchLabel(t,none,time+freshWindow).episode,undefined)
+    assert.equal(watchLabel(t,none,time+episodeWindow,'ru',false,true).status,'elapsed')
+    assert.equal(watchLabel(t,none,time+episodeWindow).episode,undefined)
     assert.equal(watchLabel(t,none,time,'en').episode,undefined)
   }
+  const online=profile([release(1,{ last_view_timestamp: time,last_view_episode: { name: 'Смотреть онлайн' } })]).history[0]
+  assert.equal(watchLabel(online,none,time+onlineWindow-1,'ru',true,true).status,'watching')
+  assert.equal(watchLabel(online,none,time+onlineWindow,'ru',true,true).text,'1 час назад')
+})
+
+test('only the freshest qualifying watch is active and only for an online profile',() => {
+  const p=profile([
+    release(1,{ last_view_timestamp: time,last_view_episode: { name: '1 серия' } }),
+    release(2,{ last_view_timestamp: time+60000,last_view_episode: { name: '2 серия' } }),
+    release(3,{ last_view_timestamp: time+120000,last_view_episode: { name: 'Смотреть онлайн' } })
+  ],{ is_online: true })
+  const newest=activeWatchIndex(p.history,none,time+180000,true)
+  assert.equal(newest,2)
+  assert.equal(watchLabel(p.history[0],none,time+180000,'ru',true,newest===0).status,'elapsed')
+  assert.equal(watchLabel(p.history[2],none,time+180000,'ru',true,newest===2).status,'watching')
+  assert.equal(activeWatchIndex(p.history,none,time+180000,false),-1)
+  assert.equal(watchLabel(p.history[2],none,time+180000,'ru',false,true).status,'elapsed')
+  assert.equal(activeWatchIndex(p.history,none,time+90*60000+120000,true),-1)
 })
 test('episode names take precedence, including specials, with a one-based position as fallback',()=>{
   for(const [episode,expected] of [

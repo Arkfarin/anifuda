@@ -5,6 +5,7 @@ import {compare,type Mode} from '@/lib/insights'
 import {address,allCount,idOf,value,type Profile,type Options,type Language} from '@/lib/profile'
 import {sections} from './charts'
 import {Picture} from './media'
+import { messages } from '@/lib/i18n'
 
 type Props={p:Profile,o:Options,pinned:string,close:()=>void}
 const pageSize=20
@@ -20,7 +21,7 @@ function issue(code:number,ru:boolean){
 }
 
 export function Comparison({p,o,pinned,close}:Props){
-  const ru=o.lang==='ru'
+  const ru=o.lang==='ru',text=messages(o.lang)
   const [input,write]=useState(pinned!==p.id?pinned:'')
   const [target,load]=useState<{id:string}|null>(null)
   const [other,setOther]=useState<Profile|null>(null),[error,fail]=useState(0)
@@ -54,7 +55,7 @@ export function Comparison({p,o,pinned,close}:Props){
     {!!error?<p role="alert">{issue(error,ru)}</p>:other?<>
       <div className="duo">
         {[p,other].map(person=><a key={person.id} href={address(location.href,person.id,o)} target="_blank" rel="noreferrer">
-          <span className="face"><Picture src={person.avatar} fallback={person.login[0]}/></span>
+          <span className="face"><Picture src={person.avatar} fallback={person.login[0]} />{person.is_online&&<span className="onlineIndicator" aria-label={text.activity.online} title={text.activity.online} />}</span>
           <span>{person.login}<small>ID {person.id}</small></span>
         </a>)}
       </div>

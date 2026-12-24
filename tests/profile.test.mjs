@@ -67,6 +67,11 @@ test('SVG escapes input and uses no external images',()=>{
  assert.ok(!svg.includes('href="http'))
  assert.ok(!render(normalize({...raw,is_private:true}),defaults).includes('Foobar · 42'))
 })
+test('online profiles add a green avatar indicator to the exported card',() => {
+  const marker='<rect x="100" y="100" width="14" height="14" fill="#24ac62"'
+  assert.ok(render(normalize({ ...raw,is_online: true }),defaults).includes(marker))
+  assert.ok(!render(normalize({ ...raw,is_online: false }),defaults).includes(marker))
+})
 test('a numeric ID loads the profile directly and preserves list pagination',async t=>{
  const calls=[]
  t.mock.method(globalThis,'fetch',async (url,options)=>{
@@ -135,6 +140,7 @@ test('public profile fields, selected badge takes precedence over showcase',()=>
   const img='https://s3.anixmirai.com/badges/a.png'
   const p=normalize({...raw,badge:{name:'abc',image_medium_url:img},rating_score:0,is_online:true,status:'about me',badges_preview:[{name:'other',image_url:img}]})
   assert.equal(p.score,0)
+  assert.equal(p.is_online,true)
   assert.equal(p.description,'about me')
   assert.equal(p.badge.image,img)
   assert.equal(p.badge.name,'abc')
@@ -143,6 +149,7 @@ test('public profile fields, selected badge takes precedence over showcase',()=>
   assert.equal(normalize({...raw,rating_score:-2}).score,-2)
   assert.equal(normalize({...raw,badges_preview:[{image_url:img}]}).badge,null)
   assert.equal(normalize({...raw,badges_preview:[{image_url:img,is_selected:true}]}).badge.image,img)
+  assert.equal(normalize({ ...raw,is_online: 1 }).is_online,false)
 })
 test('profile media rejects unsafe or invalid URLs',()=>{
   for(const u of ['javascript:alert(0)','data:text/html,1','https://user@host.org','http://test.org'])assert.equal(asset(u),'')

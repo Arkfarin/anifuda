@@ -3,7 +3,7 @@ import {useState,useEffect,useRef} from 'react'
 import {CheckIcon,ImageIcon,StarIcon,StarFilledIcon,ReloadIcon} from '@radix-ui/react-icons'
 import {listing} from '@/lib/api'
 import {translateGenre,translateGenres} from '@/lib/genres'
-import {resolveCompletions,watchLabel,type WatchLabel} from '@/lib/recent'
+import { activeWatchIndex,resolveCompletions,watchLabel,type WatchLabel } from '@/lib/recent'
 import {Picture} from './media'
 import type {Title,Profile,Language,ListResult} from '@/lib/profile'
 import {order,value,eps} from '@/lib/profile'
@@ -59,7 +59,8 @@ export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
     return ()=>{observer?.disconnect();controller.abort()}
   },[p])
   const items=p.history.slice(0,6)
-  const labels=items.map(t=>watchLabel(t,finished,now,l))
+  const active=activeWatchIndex(p.history,finished,now,p.is_online)
+  const labels=items.map((t,i) => watchLabel(t,finished,now,l,p.is_online,active===i))
   const nextAt=Math.min(...labels.map(label=>label?.nextAt??Infinity))
   useEffect(()=>{
     if(!Number.isFinite(nextAt))return
