@@ -19,7 +19,7 @@ function ActivityPlot({p,l}:Props){
   const [span,setSpan]=useState(30),[hover,point]=useState<number|null>(null)
   const points=daily(p.days)
   const text=messages(l).charts,d=period(points,span),total=d.reduce((n,i)=>n+(i.count??0),0)
-  const label=(i:number)=>shortDate(d[i].time,l)+' · '+(d[i].count??messages(l).calendar.noData.toLowerCase())
+  const label=(i:number)=>shortDate(d[i].time,l)+' · '+(d[i].count===null?messages(l).calendar.noData.toLowerCase():d[i].count+' '+eps(d[i].count,l))
   const step=Math.max(1,Math.ceil(Math.max(...d.map(i=>i.count??0),0)/4))
   const active=hover??d.length-1
   const ticks=Math.min(7,d.length)

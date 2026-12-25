@@ -21,9 +21,10 @@ export function daily(days:Profile['days']){
 export function period(points:Map<number,number>,length:number):Cell[]{
   if(!points.size)return []
   const last=Math.max(...points.keys())
+  const today=Math.floor(Date.now()/dayMs)*dayMs
   return Array.from({length},(_,i)=>{
     const time=last-(length-1-i)*dayMs
-    return {time,count:points.get(time)??null}
+    return {time,count:time>today?null:(points.get(time)??0)}
   })
 }
 export function calendar(points:Map<number,number>,offset=0){
@@ -31,11 +32,14 @@ export function calendar(points:Map<number,number>,offset=0){
   const week=7*dayMs,perPage=13
   const monday=(time:number)=>time-((new Date(time).getUTCDay()+6)%7)*dayMs
   const first=monday(Math.min(...points.keys())),last=monday(Math.max(...points.keys()))
+  const today=Math.floor(Date.now()/dayMs)*dayMs
   const pages=Math.ceil(((last-first)/week+1)/perPage)
   const end=last-offset*week*perPage
   const start=Math.max(first,end-(perPage-1)*week)
   const cells:Cell[]=[]
-  for(let time=start;time<end+week;time+=dayMs)cells.push({time,count:points.get(time)??null})
+  for(let time=start;time<end+week;time+=dayMs){
+    cells.push({time,count:time>today?null:(points.get(time)??0)})
+  }
   return {cells,pages}
 }
 export function heat(count:number|null){

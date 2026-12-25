@@ -116,7 +116,7 @@ test('watch buckets honor the API day across UTC, month and leap-year boundaries
   assert.equal(dayTime(time,undefined),time)
   const d=make(1,{watch_dynamics:[{timestamp:time/1000,day:1,count:2},{timestamp:time+2*dayMs,day:3,count:0}]})
   const points=daily(d.days)
-  assert.deepEqual(period(points,3).map(x=>x.count),[2,null,0])
+  assert.deepEqual(period(points,3).map(x=>x.count),[2,0,0])
   const {cells}=calendar(points)
   assert.equal(cells.length,7)
   assert.equal(new Date(cells[0].time).getUTCDay(),1)
@@ -125,7 +125,7 @@ test('watch buckets honor the API day across UTC, month and leap-year boundaries
   for(const l of ['ru','en']){
     const html=renderToStaticMarkup(createElement(Heatmap,{points,l}))
     assert.ok(html.includes(l==='ru'?'0 эпизодов':'0 episodes'))
-    assert.ok(html.includes(l==='ru'?'нет данных':'no data'))
+    assert.ok(!html.includes(l==='ru'?'нет данных':'no data'))
   }
 })
 test('calendar pages cover sparse long time ranges without overlapping weeks',()=>{
