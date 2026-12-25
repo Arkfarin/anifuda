@@ -7,7 +7,7 @@ import {Picture,BadgeIcon} from './media'
 import {render} from '@/lib/card'
 import {imageSource} from '@/lib/media'
 
-import {iframeCode,shareTargets,type WidgetSize} from '@/lib/share'
+import {iframeCode,shareTargets} from '@/lib/share'
 import {brand,profileTitle,slug} from '@/lib/brand'
 import { messages } from '@/lib/i18n'
 import {siWhatsapp,siTelegram,siVk,siFacebook,siX} from 'simple-icons'
@@ -26,7 +26,7 @@ export function Embed({p,o,variant,origin}:{variant:View,origin:string}&Props){
       <span className="face"><Picture src={p.avatar} fallback={p.login[0]} />{p.is_online&&<span className="onlineIndicator" aria-label={text.activity.online} title={text.activity.online} />}</span>
       <div className="miniIdentity"><strong>{p.score!==null&&<span className="miniScore">{p.score}</span>}{p.login}</strong>{variant==='compact'&&<small>{'ID '+p.id}</small>}</div>
       {p.badge&&<BadgeIcon badge={p.badge}/>}
-      {o.branding&&<Mark/>}
+      <Mark/>
     </div>
     {p.private||p.hideStats?<div className="miniHidden">{text.share.privateStats}</div>:<div className="miniMetrics">{metrics(p,o.lang).map(m=><div key={m.label}><b>{m.val}</b><span>{m.label}</span></div>)}</div>}
   </a>
@@ -37,14 +37,14 @@ export function StylePanel({o,update}:Edit){
     <div><h3>{text.theme}</h3><div className="switch wide">{(['dark','oled','light','auto'] as const).map((a,i)=><button key={a} aria-pressed={o.theme===a} onClick={()=>update({...o,theme:a})}>{text.themes[i]}</button>)}</div></div>
     <div><h3>{text.accentColor}</h3><div className="swatches">{[defaultAccent,'dba53b','d35b82','999999','3688ef','1aab81'].map(a=><button key={a} aria-label={'#'+a} style={{background:'#'+a}} aria-pressed={o.accent===a} onClick={()=>update({...o,accent:a})}>{o.accent===a&&<CheckIcon/>}</button>)}
     <label><ColorWheelIcon/><input aria-label={text.customColor} type="color" value={'#'+o.accent} onChange={e=>update({...o,accent:e.currentTarget.value.slice(1)})}/></label></div></div>
-    {(['animated','branding','transparent'] as const).map((k,i)=><label className="check" key={k}>{text.options[i]}<input type="checkbox" checked={o[k]} onChange={()=>update({...o,[k]:!o[k]})}/></label>)}
+    <label className="check">{text.options[0]}<input type="checkbox" checked={o.animated} onChange={()=>update({...o,animated:!o.animated})}/></label>
   </div>
 }
 function useCard(p:Profile,o:Options){
   const [photo,change]=useState('')
   useEffect(()=>{
+    change('')
     if(!p.avatar)return
-    // Canvas only allows same-origin images or files with CORS permission.
     const image=new Image()
     image.crossOrigin='anonymous'
     image.referrerPolicy='no-referrer'
@@ -54,33 +54,39 @@ function useCard(p:Profile,o:Options){
       const ctx=canvas.getContext('2d')
       const side=Math.min(image.naturalWidth,image.naturalHeight)
       if(!ctx||!side)return
-      ctx.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,side,side,0,0,176,176)
-      change(canvas.toDataURL('image/png'))
+      try{
+        ctx.drawImage(image,(image.naturalWidth-side)/2,(image.naturalHeight-side)/2,side,side,0,0,176,176)
+        change(canvas.toDataURL('image/png'))
+      }catch{
+        if(image.src!==p.avatar)image.src=p.avatar
+        else change('')
+      }
+    }
+    image.onerror=()=>{
+      if(image.src!==p.avatar)image.src=p.avatar
     }
     image.src=imageSource(p.avatar)
-    return ()=>{image.onload=null}
+    return ()=>{image.onload=null;image.onerror=null}
   },[p.avatar])
   return render(p,o,photo)
 }
-async function download(svg:string,format:'png'|'svg',name:string,width=1520,height=520){
+async function download(svg:string,name:string,width=1520,height=520){
   const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'})
   let src=URL.createObjectURL(blob)
   try{
-    if(format==='png'){
-      const img=new Image()
-      img.src=src
-      await img.decode()
-      const canvas=document.createElement('canvas')
-      canvas.width=width;canvas.height=height
-      const ctx=canvas.getContext('2d')
-      if(!ctx)throw new Error()
-      ctx.drawImage(img,0,0,width,height)
-      const png=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'))
-      if(!png)throw new Error()
-      URL.revokeObjectURL(src);src=URL.createObjectURL(png)
-    }
+    const img=new Image()
+    img.src=src
+    await img.decode()
+    const canvas=document.createElement('canvas')
+    canvas.width=width;canvas.height=height
+    const ctx=canvas.getContext('2d')
+    if(!ctx)throw new Error()
+    ctx.drawImage(img,0,0,width,height)
+    const png=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'))
+    if(!png)throw new Error()
+    URL.revokeObjectURL(src);src=URL.createObjectURL(png)
     const a=document.createElement('a')
-    a.href=src;a.download=slug+'-'+name+'.'+format
+    a.href=src;a.download=slug+'-'+name+'.png'
     document.body.appendChild(a);a.click();a.remove()
   }finally{setTimeout(()=>URL.revokeObjectURL(src),30000)}
 }
@@ -156,15 +162,9 @@ function LinkPanel({p,o,origin}:PanelProps){
 
 function WidgetPanel({p,o,origin}:PanelProps){
   const text=messages(o.lang).share
-  const [variant,set]=useState<WidgetSize>('compact')
-  const code=iframeCode(origin,p.id,o,variant)
+  const code=iframeCode(origin,p.id,o)
   return <>
-    <div className="switch wide" role="group" aria-label={text.widgetSize}>
-      {(['compact','minimal'] as const).map((v,i)=><button key={v} aria-pressed={v===variant} onClick={()=>set(v)}>
-        {text.widgetSizes[i]}
-      </button>)}
-    </div>
-    <Embed o={o} p={p} origin={origin} variant={variant}/>
+    <Embed o={o} p={p} origin={origin} variant="compact"/>
     <CopyField key={code} l={o.lang} value={code} widget/>
   </>
 }
@@ -173,10 +173,10 @@ function CardPanel({p,o}:Props){
   const text=messages(o.lang).share
   const svg=useCard(p,o)
   const [busy,wait]=useState(''),[failed,fail]=useState(false)
-  async function save(format:'svg'|'png'){
-    wait(format)
+  async function save(){
+    wait('png')
     fail(false)
-    try{await download(svg,format,p.id)}
+    try{await download(svg,p.id)}
     catch{fail(true)}
     finally{wait('')}
   }
@@ -186,10 +186,10 @@ function CardPanel({p,o}:Props){
         fallback={<small>{text.imageUnavailable}</small>}/>
     </div>
     <div className="shareActions">
-      {(['svg','png'] as const).map(ext=><button key={ext} className="primary" disabled={!!busy} onClick={()=>save(ext)}>
-        {busy===ext?<ReloadIcon className="spin"/>:<DownloadIcon/>}
-        {text.download+ext.toUpperCase()}
-      </button>)}
+      <button className="primary" disabled={!!busy} onClick={save}>
+        {busy?<ReloadIcon className="spin"/>:<DownloadIcon/>}
+        {text.downloadPng}
+      </button>
     </div>
     {failed&&<small role="alert">{text.downloadFailed}</small>}
   </>
@@ -210,18 +210,18 @@ function QRPanel({p,o,origin}:PanelProps){
       if(!active)return
       const refresh=()=>setCode(profileQR(url,{
         login:p.login,id:p.id,accent:o.accent,light:o.theme==='light'||!!system?.matches,
-        oled:o.theme==='oled',logo:o.branding?import.meta.env.ANIFUDA_LOGO:undefined
+        oled:o.theme==='oled',logo:import.meta.env.ANIFUDA_LOGO
       }))
       refresh()
       system?.addEventListener('change',refresh)
       cleanup=()=>system?.removeEventListener('change',refresh)
     }).catch(()=>{if(active)fail(true)})
     return ()=>{active=false;cleanup?.()}
-  },[url,p.login,p.id,o.accent,o.branding,o.theme])
+  },[url,p.login,p.id,o.accent,o.theme])
   async function save(){
     if(!code)return
     fail(false);wait(true)
-    try{await download(code.svg,'png','qr-'+p.id,code.side,code.height)}
+    try{await download(code.svg,'qr-'+p.id,code.side,code.height)}
     catch{fail(true)}
     finally{wait(false)}
   }

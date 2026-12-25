@@ -186,13 +186,13 @@ test('QR export includes the signature, protects the quiet zone and escapes prof
       assert.fail('Non-white pixel in the quiet zone at '+x+','+y)
   }
 })
-test('QR logo moves out of dense codes, honours branding and stays visible on white',()=>{
+test('QR logo moves out of dense codes and stays visible on white',()=>{
   const short=profileQR(shareURL,{...signature,accent:'ffffff'}).svg
   const dense=profileQR(shareURL+'&theme=light&lang=en&accent=000000&animated=false',signature).svg
-  const plain=profileQR(shareURL,{...signature,logo:undefined,login:'Я'.repeat(45)}).svg
+  const long=profileQR(shareURL,{...signature,login:'Я'.repeat(45)}).svg
   assert.match(short,/<svg x="[^"]+" y="[^"]+"[^>]*><path fill="(?!#fff)/)
   assert.ok(short.indexOf('<svg x=')<short.indexOf('<g transform='))
   assert.ok(dense.indexOf('<svg x=')>dense.indexOf('<g transform='))
-  assert.doesNotMatch(plain,/<svg x=|<tspan/)
-  assert.match(plain,/Я…/)
+  assert.match(long,/<svg x=|<tspan/)
+  assert.match(long,/Я…/)
 })

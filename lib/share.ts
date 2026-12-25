@@ -1,13 +1,10 @@
 import {brand} from './brand'
 import {address} from './profile'
-import type {Options, View} from './profile'
+import type {Options} from './profile'
 
-export type WidgetSize=Exclude<View,'full'>
-
-export function iframeCode(origin:string,id:string,options:Options,variant:WidgetSize){
-  const url=address(origin,id,options,variant).replaceAll('&','&amp;').replaceAll('"','&quot;')
-  const height=variant==='compact'?224:146
-  return '<iframe title="'+brand+'" src="'+url+'" width="100%" height="'+height+'" style="border:0;max-width:760px" loading="lazy"></iframe>'
+export function iframeCode(origin:string,id:string,options:Options){
+  const url=address(origin,id,options,'compact').replaceAll('&','&amp;').replaceAll('"','&quot;')
+  return '<iframe title="'+brand+'" src="'+url+'" width="100%" height="224" style="border:0;max-width:760px" loading="lazy"></iframe>'
 }
 
 export function shareTargets(url:string,title:string){

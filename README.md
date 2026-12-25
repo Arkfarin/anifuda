@@ -41,16 +41,16 @@ The sitemap lists only the home page. It excludes individual profiles, widgets, 
 | --- | --- |
 | `?profile=1932711` | A profile by ID |
 | `?profile=1932711&lang=en` | The same profile with the English interface |
-| `?profile=1096819&view=compact` | A compact widget. Use `view=minimal` for the smaller layout. |
+| `?profile=1096819&view=compact` | A compact widget. |
 
-You can also set `theme=dark|light|oled|auto`, `accent=ff5833`, `animated=false`, `transparent=true`, and `branding=false`.
+You can also set `theme=dark|light|oled|auto`, `accent=ff5833`, and `animated=false`.
 
 The **Share** menu has four tabs.
 
 - **Link** lets you copy the profile URL or share it via WhatsApp, Telegram, VK, Facebook, or X. Select **More** to open your device’s share menu. If your browser doesn’t support it, you’ll see **Email** instead.
-- **Widget** previews the compact or minimal layout and provides an iframe snippet you can paste into your site. The widget loads current data each time it opens.
-- **Card** saves a snapshot of the current stats as SVG or PNG. If the image CDN blocks canvas access to the avatar, the card uses the first letter of the username.
-- **QR code** links to the profile with the selected language and appearance settings. The PNG includes the username and ID and uses the selected theme and accent color. AniFuda generates the code locally with `uqr`. If the logo would cover an alignment pattern in the center, it moves to the caption. To hide it, turn off **Card logo** under **Appearance**.
+- **Widget** previews the compact layout and provides an iframe snippet you can paste into your site. The widget loads current data each time it opens.
+- **Card** saves a snapshot of the current stats as PNG. If the image CDN blocks canvas access to the avatar, the card uses the first letter of the username.
+- **QR code** links to the profile with the selected language and appearance settings. The PNG includes the username and ID and uses the selected theme and accent color. AniFuda generates the code locally with `uqr`. If the logo would cover an alignment pattern in the center, it moves to the caption.
 
 ## Pinning and comparing profiles
 

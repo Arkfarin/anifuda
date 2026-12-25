@@ -2,7 +2,7 @@ import {encode,QrCodeDataType} from 'uqr'
 import {brand} from './brand'
 import {defaultAccent} from './profile'
 
-type Signature={login:string,id:string,accent:string,light:boolean,oled?:boolean,logo?:string}
+type Signature={login:string,id:string,accent:string,light:boolean,oled?:boolean,logo:string}
 const unit=16
 const escapeText=(s:string)=>s.replace(/[\u0000-\u001f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 
@@ -19,13 +19,13 @@ function caption(p:Signature,side:number,accent:string,mark:string){
   const fg=p.light?'#141414':'#fafafa',muted=p.light?'#606060':'#ababab'
   const bg=p.light?'#fff':p.oled?'#000':'#0a0a0a',rule=p.light?'#dedede':'#303030'
   const chars=Array.from(p.login)
-  const limit=p.logo?16:22
+  const limit=16
   const name=chars.length>limit?chars.slice(0,limit-1).join('')+'…':p.login
   const width=Array.from(name).reduce((w,c)=>w+(/[MWmwЖШЩЮ]|[^\u0000-\u04ff]/.test(c)?1.1:.73),0)
-  const size=Math.min(21,(p.logo?184:270)/Math.max(1,width))
+  const size=Math.min(21,184/Math.max(1,width))
   const wordmark=mark?'<svg x="258" y="19" width="40" height="36" viewBox="0 0 42 38">'+mark+'</svg>':
-    p.logo?'<text x="298" y="43" text-anchor="end" font-weight="bold" font-size="16" letter-spacing="-0.65">'+
-      brand.slice(0,3)+'<tspan fill="'+muted+'" font-weight="400">'+brand.slice(3)+'</tspan></text>':''
+      '<text x="298" y="43" text-anchor="end" font-weight="bold" font-size="16" letter-spacing="-0.65">'+
+      brand.slice(0,3)+'<tspan fill="'+muted+'" font-weight="400">'+brand.slice(3)+'</tspan></text>'
   return '<g transform="translate(0 '+side+') scale('+side/320+')" font-family="Arial,DejaVu Sans,sans-serif" fill="'+fg+'">'+
     '<rect width="320" height="75" fill="'+bg+'"/><path d="M0 .5H320" stroke="'+rule+'"/>'+
     '<rect width="4" height="75" fill="'+accent+'"/>'+

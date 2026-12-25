@@ -14,10 +14,12 @@ type Select={select:(item:Title)=>void}
 export function Shelves({items,l,select,labels}:{items:Title[],l:Language,labels?:(WatchLabel|null)[]}&Select){
   return <div className="shelf" style={{'--columns':Math.min(items.length,6)} as React.CSSProperties}>{items.map((t,i)=>{
     const label=labels?.[i]
+    const score=t.score!==null&&Number.isInteger(t.score)&&t.score>=1&&t.score<=5?t.score:null
+    const completedScore=label?.status==='completed'?score:null
     return <button className="poster" key={t.id+'-'+i} onClick={()=>select(t)}>
       <span className="frame"><Picture src={t.image} fallback={<ImageIcon/>}/>
-        {label&&<WatchTag label={label}/>}
-        {!!t.score&&t.score<=5&&<span className="rating"><StarFilledIcon/>{t.score}</span>}</span>
+        {label&&<WatchTag label={label} score={completedScore}/>}
+        {score!==null&&completedScore===null&&<span className="rating"><StarFilledIcon/>{score}</span>}</span>
       <strong>{t[l]}</strong><small>{[t.year,t.episodes?t.episodes+' '+eps(t.episodes,l):''].filter(Boolean).join(' · ')}</small>
     </button>})}</div>
 }
@@ -31,9 +33,10 @@ export function TitleView({item,l}:{item:Title,l:Language}){
     <a className="primary" href={'https://anixart-app.com/release/'+item.id} rel="noreferrer" target="_blank">Anixart</a></div>
   </div>
 }
-function WatchTag({label}:{label:WatchLabel}){
+function WatchTag({label,score}:{label:WatchLabel,score:number|null}){
   return <span className="watchTag" data-status={label.status}>
     {label.status==='completed'&&<CheckIcon aria-hidden/>}{label.text}
+    {score!==null&&<span className="watchScore" aria-label={score+'/5'}><StarFilledIcon aria-hidden/>{score}</span>}
     {label.episode&&<span className="watchEpisode">{label.episode}</span>}
   </span>
 }
