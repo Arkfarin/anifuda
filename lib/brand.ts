@@ -7,14 +7,14 @@ export const copy={
   ru:{
     title:brand+' — визитная карточка и статистика профиля Anixart',
     tagline:'Визитка профиля Anixart',
-    description:'Откройте профиль Anixart по ID. Поделитесь библиотекой, оценками и статистикой просмотров аниме в одной визитке или скачайте карточку в PNG и SVG.',
+    description:'Откройте профиль Anixart по ID. Поделитесь библиотекой, оценками и статистикой просмотров аниме в одной визитке или скачайте карточку в PNG.',
     footer:' — визитная карточка вашего профиля Anixart. Делитесь библиотекой, оценками и статистикой просмотров по одной ссылке.',
     disclaimer:'Проект не связан с Anixart и его разработчиками из SwiftSoft Team.'
   },
   en:{
     title:brand+' — Anixart profile card and anime stats',
     tagline:'Anixart profile card',
-    description:'Open an Anixart profile by ID. Share your anime library, ratings and watch stats with one link or download your card as a PNG or SVG.',
+    description:'Open an Anixart profile by ID. Share your anime library, ratings and watch stats with one link or download your card as a PNG.',
     footer:' is a shareable card for your Anixart profile. Share your anime library, ratings and watch stats with one link.',
     disclaimer:'AniFuda is an independent project. It is not affiliated with Anixart or its developers at SwiftSoft Team.'
   }

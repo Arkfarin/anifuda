@@ -3,7 +3,7 @@ import {useEffect,useState,useRef} from 'react'
 import type {CSSProperties,FormEvent,ReactNode} from 'react'
 import {
   DrawingPinIcon,DrawingPinFilledIcon,ColumnsIcon,ArrowLeftIcon,CalendarIcon, PersonIcon, GitHubLogoIcon, CheckIcon, ChevronDownIcon, Cross2Icon,
-  ArrowTopRightIcon, GlobeIcon, LockClosedIcon, MagnifyingGlassIcon, MixerHorizontalIcon, ReloadIcon, Share1Icon
+  GlobeIcon, LockClosedIcon, MagnifyingGlassIcon, MixerHorizontalIcon, ReloadIcon, Share1Icon
 } from '@radix-ui/react-icons'
 import {address,browse,defaultProfileId,idOf,metrics,profileParam,quantity,settings,shortDate,value} from '@/lib/profile'
 import type {Options,Profile,Title,Language} from '@/lib/profile'
@@ -68,6 +68,9 @@ function HeaderSkeleton({l,embed}:{l:Language,embed:boolean}){
     {!embed&&<div className="skeleton lineMeta"/>}
   </div>
 }
+function AnixartMark(){
+  return <img className="anixartMark" src={import.meta.env.BASE_URL+'anixart-logo.svg'} alt="" aria-hidden="true"/>
+}
 function Stats({p,l}:{p:Profile,l:Language}){
   return <dl className="metrics">
     {metrics(p,l).map(({label,val})=><div key={label}><dt>{label}</dt><dd>{val}</dd></div>)}
@@ -91,7 +94,7 @@ function ProfileView({p,o,select,pinned,togglePin,pinFailed}:ViewProps){
           {comparing?<ArrowLeftIcon/>:<ColumnsIcon/>}{comparing?t.app.backToProfile:t.app.compare}
         </button>}
         <a className="subtle" href={`https://anixart-app.com/profile/${p.id}`} target="_blank" rel="noreferrer">
-          {t.app.openAnixart}<ArrowTopRightIcon/>
+          <AnixartMark/>{t.app.openAnixart}
         </a>
       </div>
       {pinFailed&&<small role="alert">{t.app.storageUnavailable}</small>}
@@ -208,7 +211,7 @@ export default function App(){
   const message=error?<div className="error" role="alert"><h2>{explain(error,o.lang)}</h2><div>{![400,404,410].includes(error)&&<button className="primary" onClick={()=>retry(trial+1)}><ReloadIcon/>{text.app.retry}</button>}
     {!embed&&current===null&&pinned&&<button className="subtle" onClick={togglePin}>{text.app.unpin}</button>}
     {!embed&&current!==null&&<button className="subtle" onClick={()=>go(null)}>{text.app.home}</button>}</div></div>:loading
-  return <div className={'app '+(embed?'embed ':'')+(o.transparent?'transparent ':'')+(o.animated?'animated':'')} style={css} data-theme={o.theme}>
+  return <div className={'app '+(embed?'embed ':'')+(o.animated?'animated':'')} style={css} data-theme={o.theme}>
     {embed?p?<Embed origin={origin} o={o} p={p} variant={o.view}/>:message:<>
     <a className="skip" href="#content">{text.app.skipToProfile}</a>
     <header><div className="wrap top">

@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import type {Badge} from '@/lib/profile'
 import {imageSource} from '@/lib/media'
 
@@ -10,6 +10,9 @@ export function Picture({src,...props}:PictureProps){
 function Media({src,alt='',fallback,priority,failed}:PictureProps){
   const [path,setPath]=useState(imageSource(src))
   const [ready,loaded]=useState(false)
+  const [placeholder,setPlaceholder]=useState(true)
+  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined)
+  useEffect(()=>()=>clearTimeout(timer.current),[])
   useEffect(()=>{
     if(!path||ready||!priority)return
     const timer=setTimeout(()=>{
@@ -20,10 +23,10 @@ function Media({src,alt='',fallback,priority,failed}:PictureProps){
   },[path,ready,priority,src,failed])
   if(!path)return <>{fallback}</>
   return <>
-    {!ready&&<span className="skeleton fill" aria-hidden/>}
+    {placeholder&&<span className="skeleton fill" aria-hidden style={ready?{opacity:0,animation:'none',transition:'opacity .24s ease-out'}:undefined}/>}
     <img key={path} src={path} alt={alt} referrerPolicy="no-referrer" decoding="async" loading={priority?'eager':'lazy'}
-      fetchPriority={priority?'high':'auto'} style={{opacity:ready?1:0}}
-      onLoad={()=>loaded(true)} onError={()=>{
+      fetchPriority={priority?'high':'auto'} style={{opacity:ready?1:0,transition:'opacity .24s ease-out'}}
+      onLoad={()=>{loaded(true);timer.current=setTimeout(()=>setPlaceholder(false),240)}} onError={()=>{
         if(path!==src)setPath(src)
         else{setPath('');failed?.()}
       }}/>

@@ -27,6 +27,7 @@ test('invalid IDs never trigger a network request',async t=>{
 })
 test('language and options',()=>{
   assert.equal(defaults.lang,'ru')
+  assert.equal(settings(new URLSearchParams('view=minimal')).view,'compact')
   assert.equal(settings(new URLSearchParams('lang=auto'),'en-US').lang,'en')
   assert.equal(settings(new URLSearchParams('accent=bad&theme=blue')).accent,'ff5833')
   assert.equal(address('https://example.org/anifuda/?x=1#top','31',{...defaults,lang:'en'},'compact'),'https://example.org/anifuda/?profile=31&lang=en&view=compact')
@@ -65,11 +66,12 @@ test('SVG escapes input and uses no external images',()=>{
  const svg=render({...normalize(raw),login:'<svg>&'},defaults)
  assert.ok(svg.includes('&lt;svg&gt;&amp;'))
  assert.ok(!svg.includes('href="http'))
+ assert.ok(render(normalize(raw),defaults,'data:image/png;base64,AQID').includes('xlink:href="data:image/png;base64,AQID"'))
  assert.ok(!render(normalize({...raw,is_private:true}),defaults).includes('Foobar · 42'))
 })
-test('online profiles add a green avatar indicator to the exported card',() => {
+test('exported cards do not show online status indicators',() => {
   const marker='<rect x="100" y="100" width="14" height="14" fill="#24ac62"'
-  assert.ok(render(normalize({ ...raw,is_online: true }),defaults).includes(marker))
+  assert.ok(!render(normalize({ ...raw,is_online: true }),defaults).includes(marker))
   assert.ok(!render(normalize({ ...raw,is_online: false }),defaults).includes(marker))
 })
 test('a numeric ID loads the profile directly and preserves list pagination',async t=>{
@@ -123,12 +125,12 @@ test('SDK errors respect privacy and rate limits without retries',async t=>{
    fn.mock.restore()
  }
 })
-test('flat SVG and explicit display options',()=>{
- const svg=render(normalize(raw),{...defaults,transparent:true,branding:false,accent:'126fed'})
+test('flat SVG uses the selected accent and always shows the project brand',()=>{
+ const svg=render(normalize(raw),{...defaults,accent:'126fed'})
  assert.ok(!/\s(?:rx|ry)=|<circle|Gradient|<filter/.test(svg))
- assert.ok(svg.includes('fill="none"'))
+ assert.ok(svg.includes('fill="#0a0a0a"'))
  assert.ok(svg.includes('#126fed'))
- assert.ok(!svg.includes('>AniFuda</text>'))
+ assert.ok(svg.includes('>AniFuda</text>'))
 
 })
 test('hidden profiles provide no graph values in embeds',()=>{

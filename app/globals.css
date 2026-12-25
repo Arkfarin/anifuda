@@ -9,6 +9,7 @@ body:has(dialog[open]) { overflow:hidden }
   --bg:#0a0a0a; --ink:#f7f7f7; --muted:#a3a3a3; --dim:#929292;
   --line:#2b2b2b; --track:#262626; --hover:#191919; --raised:#101010;
   --inverse:#111; --mono:'Geist Mono Variable',monospace;
+  --anixart-outer:#ff567c; --anixart-inner:#ffc34a;
   --pad:clamp(22px,2.5vw,34px);
   color-scheme:dark; color:var(--ink); background:var(--bg);
   font-size:1rem; line-height:1.5; min-height:100dvh;
@@ -17,11 +18,13 @@ body:has(dialog[open]) { overflow:hidden }
 .app[data-theme=light] {
   color-scheme:light; --bg:#fff; --ink:#141414; --muted:#606060; --dim:#686868;
   --line:#e1e1e1; --track:#eaeaea; --hover:#f3f3f3; --raised:#fff; --inverse:#fff;
+  --anixart-outer:#d83261; --anixart-inner:#b46600;
 }
 @media (prefers-color-scheme:light) {
   .app[data-theme=auto] {
     color-scheme:light; --bg:#fff; --ink:#141414; --muted:#606060; --dim:#686868;
     --line:#e1e1e1; --track:#eaeaea; --hover:#f3f3f3; --raised:#fff; --inverse:#fff;
+    --anixart-outer:#d83261; --anixart-inner:#b46600;
   }
 }
 .wrap { width:min(1140px,calc(100% - 96px)); margin-inline:auto }
@@ -123,6 +126,11 @@ footer a:hover,.social a:hover,h1 a:hover { color:var(--ink); text-decoration:un
 .tabs button:focus-visible { outline-offset:-4px }
 .miniScore { font:500 .86rem var(--mono); margin-right:7px; color:var(--muted); vertical-align:middle }
 .minihero .profileBadge { width:22px }
+.anixartMark { width:19px; height:19px; object-fit:contain; filter:brightness(0) invert(1) }
+.app[data-theme=light] .anixartMark { filter:brightness(0) }
+@media (prefers-color-scheme:light) {
+  .app[data-theme=auto] .anixartMark { filter:brightness(0) }
+}
 .cardPreview { position:relative }
 
 /* Preserve intrinsic media geometry until decoding completes. */
@@ -206,6 +214,8 @@ footer a:hover,.social a:hover,h1 a:hover { color:var(--ink); text-decoration:un
   letter-spacing:0; font-variant-numeric:tabular-nums;
 }
 .watchTag svg { color:#71db9d; width:1.25em; height:1.25em }
+.watchScore { display:inline-flex; align-items:center; gap:.25em; font-variant-numeric:tabular-nums; font-weight:600 }
+.watchScore svg { color:var(--accent) }
 .choices { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:20px }
 .choices button { border:1px solid var(--line); height:40px; padding-inline:14px; white-space:nowrap }
 .choices span { font:.8125rem var(--mono); color:var(--muted) }
@@ -256,7 +266,7 @@ dialog::backdrop { background:rgba(0,0,0,.75) }
 .codeLabel textarea { display:block; width:100%; background:var(--raised); border:1px solid var(--line); padding:10px; font: .8125rem/1.55 var(--mono); resize:vertical; margin-top:9px }
 .cardPreview { width:100%; display:block; aspect-ratio:760/260 }
 .cardPreview img { object-fit:contain }
-.shareActions { display:grid; grid-template-columns:1fr 1fr; gap:10px }
+.shareActions { display:grid; grid-template-columns:1fr; gap:10px }
 .shareActions button,.copyField button { min-height:44px }
 .copyField { display:grid; grid-template-columns:minmax(0,1fr); gap:14px }
 .copyField textarea { overflow-wrap:anywhere; font-weight:400; color:var(--ink) }
@@ -275,7 +285,6 @@ dialog::backdrop { background:rgba(0,0,0,.75) }
 }
 /* Embeds use their actual container width, including the live preview. */
 .app.embed { display:grid; align-content:center; justify-items:center; min-height:0; height:100dvh }
-.app.transparent.embed,.transparent .widget { background:transparent }
 .embed>.error,.embed>.empty { min-height:0; padding:12px; gap:10px }
 .embed .error h2 { font-size:1rem }
 .widget { width:100%; max-width:760px; container-type:inline-size; display:block; background:var(--bg); border:1px solid var(--line) }
@@ -290,13 +299,8 @@ dialog::backdrop { background:rgba(0,0,0,.75) }
 .miniMetrics b { font-size:1.4rem; font-weight:550; letter-spacing:-.038em; line-height:1.2 }
 .miniMetrics span { font-size:.8125rem; color:var(--muted) }
 .miniHidden { text-align:center; color:var(--muted); padding:16px }
-.minimal .minihero { padding:10px 15px }
-.minimal .face { width:38px }
-.minimal .miniIdentity strong { font-size:1.2rem }
-.minimal .miniMetrics>div { padding:10px 14px }
-.minimal .miniMetrics b { font-size:1.1rem }
 @container (max-width:614px) {
-  .miniMetrics>div,.minimal .miniMetrics>div { padding:10px 8px }
+  .miniMetrics>div { padding:10px 8px }
   .miniMetrics b { font-size:1.1rem }
   .miniMetrics span { font-size:.75rem; line-height:1.15 }
   .minihero { padding:12px 14px }
@@ -307,11 +311,7 @@ dialog::backdrop { background:rgba(0,0,0,.75) }
   .miniMetrics { grid-template-columns:1fr 1fr }
   .miniMetrics>div:nth-child(3) { border-left:0 }
   .miniMetrics>div:nth-child(n+3) { border-top:1px solid var(--line) }
-  .miniMetrics>div,.minimal .miniMetrics>div { padding:8px 10px; gap:2px }
-  .minimal .minihero { padding:6px 10px }
-  .minimal .face { width:26px }
-  .minimal .miniMetrics>div { padding-block:5px; gap:0 }
-  .minimal .miniMetrics b { font-size:1rem }
+  .miniMetrics>div { padding:8px 10px; gap:2px }
 }
 @media (prefers-reduced-motion:no-preference) {
   .animated :is(button,.subtle,.primary,.top form,.track i,.day i) { transition:background-color .14s,color .14s,border-color .14s,opacity .14s }

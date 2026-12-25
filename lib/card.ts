@@ -27,14 +27,13 @@ export function render(p:Profile,o:Options,photo=''){
     </g>`).join('')
   return `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="760" height="260" viewBox="0 0 760 260" font-family="Arial,DejaVu Sans,sans-serif" fill="${fg}">
     <title>${esc(profileTitle(p.login))}</title>
-    <rect x=".5" y=".5" width="759" height="259" fill="${o.transparent?'none':bg}" stroke="${stroke}"/>
+    <rect x=".5" y=".5" width="759" height="259" fill="${bg}" stroke="${stroke}"/>
     ${avatar?`<svg x="26" y="26" width="88" height="88" overflow="hidden" viewBox="0 0 88 88"><image width="88" height="88" preserveAspectRatio="xMidYMid slice" xlink:href="${avatar}"/></svg>`:
     `<rect x="26" y="26" width="88" height="88" fill="${stroke}"/><text x="70" y="82" font-size="36" text-anchor="middle">${esc(Array.from(p.login)[0]||'')}</text>`}
-    ${p.is_online? `<rect x="100" y="100" width="14" height="14" fill="#24ac62" stroke="${bg}" stroke-width="3"><title>${messages(o.lang).activity.online}</title></rect>`:''}
     ${p.score===null?'':`<text x="138" y="64" font-size="17" fill="${muted}">${p.score}</text>`}
     <text x="${p.score===null?138:148+String(p.score).length*10}" y="66"  font-size="${p.login.length>15?22:32}" font-weight="bold">${esc(cut(p.login,18))}</text>
     <text x="138" y="94" font-size="16" fill="${muted}">${esc(subtitle)}</text>
-    ${o.branding?'<text x="732" y="44" text-anchor="end" font-weight="bold" font-size="19">'+brand+'</text>':''}
+    <text x="732" y="44" text-anchor="end" font-weight="bold" font-size="19">${brand}</text>
     ${bars}<path d="M0 140.5H760" stroke="${stroke}"/>
     ${hidden?`<text x="380" y="208" text-anchor="middle" font-size="22" fill="${muted}">${ru?'Статистика скрыта':'Private stats'}</text>`:numbers}
   </svg>`
