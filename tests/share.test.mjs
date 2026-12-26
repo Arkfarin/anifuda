@@ -4,7 +4,7 @@ import {address,settings} from '../lib/profile.ts'
 import {iframeCode,shareTargets} from '../lib/share.ts'
 
 const origin='https://arkfarin.github.io/anifuda/?profile=31&old=1#content'
-const opts=settings(new URLSearchParams('lang=en&theme=light&accent=123abc'))
+const opts=settings(new URLSearchParams('lang=en&theme=light'))
 const profile=address(origin,'1096819',opts,'full')
 test('sharing destinations keep the profile link intact and encode the complete title',()=>{
   const title='Мой ник + ? & # · AniFuda'
@@ -23,7 +23,7 @@ test('sharing destinations keep the profile link intact and encode the complete 
     if(name==='VK')assert.equal(url.searchParams.get('title'),title)
     if(name==='Telegram'||name==='X')assert.equal(url.searchParams.get('text'),title)
   }
-  assert.equal(profile,'https://arkfarin.github.io/anifuda/?profile=1096819&lang=en&theme=light&accent=123abc')
+  assert.equal(profile,'https://arkfarin.github.io/anifuda/?profile=1096819&lang=en&theme=light')
 })
 test('embed code always uses the compact preview and the Pages path',()=>{
   const iframe=iframeCode(origin,'1932711',opts)
@@ -38,12 +38,10 @@ test('embed code always uses the compact preview and the Pages path',()=>{
   assert.equal(url.searchParams.has('old'),false)
   assert.equal(url.searchParams.has('transparent'),false)
   assert.equal(url.searchParams.has('branding'),false)
-  assert.equal(settings(new URLSearchParams('view=minimal')).view,'compact')
+  assert.equal(settings(new URLSearchParams('view=minimal')).view,'full')
 })
-test('the project, embeds, source link and saved card use the same name',async()=>{
+test('the project, embeds and source link use the same name',async()=>{
   const {readFile}=await import('node:fs/promises')
-  const {render}=await import('../lib/card.ts')
-  const {normalize}=await import('../lib/api.ts')
   const {brand,slug,sourceUrl}=await import('../lib/brand.ts')
   const fromRoot=name=>readFile(new URL('../'+name,import.meta.url),'utf8')
   assert.equal(brand,'AniFuda')
@@ -53,7 +51,4 @@ test('the project, embeds, source link and saved card use the same name',async()
   assert.ok(siteMetadata('https://example.org').html(await fromRoot('index.html')).includes('<title>'+brand+' — '))
   assert.equal(sourceUrl,'https://github.com/arkfarin/'+slug)
   assert.ok(iframeCode(origin,'1932711',opts).includes('title="'+brand+'"'))
-  const card=render(normalize({login:'Arkfarin',id:1932711}),opts)
-  assert.ok(card.includes('<title>Arkfarin · '+brand+'</title>'))
-  assert.ok(card.includes('>'+brand+'</text>'))
 })

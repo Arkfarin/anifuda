@@ -14,6 +14,6 @@ test('completed recent titles show the user rating beside the completion status'
     {status:'completed',text:'COMPLETED',nextAt:Infinity}
   ]
   const html=renderToStaticMarkup(createElement(Shelves,{items,l:'en',labels,select:()=>{}}))
-  assert.match(html,/COMPLETED<span class="watchScore" aria-label="4\/5"><svg/)
-  assert.equal((html.match(/class="rating"/g)||[]).length,0)
+  assert.match(html,/COMPLETED<\/span><span class="rating" role="img" aria-label="4\/5"><svg/)
+  assert.equal((html.match(/class="rating"/g)||[]).length,1)
 })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {normalize,listing} from '../lib/api.ts'
-import { activeWatchIndex,episodeWindow,onlineWindow,resolveCompletions,watchLabel } from '../lib/recent.ts'
+import { activeWatchIndex,episodeWindow,onlineWindow,resolveCompletions,watchLabel,withUserVotes } from '../lib/recent.ts'
 import {BookmarkType} from 'anixapi'
 
 const time=1797446034000, none=new Set()
@@ -23,6 +23,26 @@ test('history accepts seconds and milliseconds and uses relative time while offl
     assert.deepEqual(watchLabel(t,none,time),{ status: 'elapsed',text: '0 минут назад',nextAt: time+60000 })
     assert.equal(watchLabel(t,none,time+25*60000).text,'25 минут назад')
   }
+})
+test('history preserves your_vote from both flat and nested release records',()=>{
+  const p=profile([
+    release(1,{your_vote:4}),
+    {release:release(2,{your_vote:5}),your_vote:null}
+  ])
+  assert.deepEqual(p.history.map(t=>t.score),[4,5])
+})
+test('recent ratings only enrich matching releases from page zero of the votes endpoint',async t=>{
+  const calls=[]
+  t.mock.method(globalThis,'fetch',async url=>{
+    calls.push(new URL(url))
+    return page([release(20004,{your_vote:5})])
+  })
+  const recent=profile([release(20004),release(2)]).history
+  const {titles}=await listing(profile([release(20004),release(2)]),6,0)
+  const merged=withUserVotes(recent,titles)
+  assert.equal(calls[0].pathname,'/profile/vote/release/voted/1932711/0')
+  assert.equal(calls[0].searchParams.get('sort'),'1')
+  assert.deepEqual(merged.map(t=>t.score),[5,null])
 })
 test('only the last view counts, not votes, broadcast status or episode numbers',()=>{
   for(const stamp of [null,undefined,0,-2,{},'bad']){

@@ -17,6 +17,14 @@ export type WatchLabel={
   nextAt:number
 }
 
+export function withUserVotes(items:Title[],votes:Title[]){
+  const scores=new Map(votes.filter(t=>t.score!==null&&Number.isInteger(t.score)&&t.score>=1&&t.score<=5).map(t=>[t.id,t.score]))
+  return items.map(item=>{
+    const score=scores.get(item.id)
+    return score===undefined?item:{...item,score}
+  })
+}
+
 function episodeText(name:string,lang:Language){
   const match=name.match(/^(?:серия |episode )?(\d+(?:[.,]\d+)?)(?: серия)?$/i)
   if(!match)return name
