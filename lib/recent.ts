@@ -4,25 +4,16 @@ import { messages } from './i18n'
 import type {Language,Profile,Title} from './profile'
 
 const minute=60_000,hour=60*minute,day=24*hour
-export const episodeWindow=25*minute
-export const onlineWindow=90*minute
+const recentWindow=5*minute
 const relative={
   ru:new Intl.RelativeTimeFormat('ru',{numeric:'always'}),
   en:new Intl.RelativeTimeFormat('en',{numeric:'always'})
 }
 export type WatchLabel={
-  status: 'completed'|'watching'|'elapsed'
+  status: 'completed'|'recent'|'elapsed'
   text:string
   episode?:string
   nextAt:number
-}
-
-export function withUserVotes(items:Title[],votes:Title[]){
-  const scores=new Map(votes.filter(t=>t.score!==null&&Number.isInteger(t.score)&&t.score>=1&&t.score<=5).map(t=>[t.id,t.score]))
-  return items.map(item=>{
-    const score=scores.get(item.id)
-    return score===undefined?item:{...item,score}
-  })
 }
 
 function episodeText(name:string,lang:Language){
@@ -31,31 +22,15 @@ function episodeText(name:string,lang:Language){
   return messages(lang).activity.episode+match[1]
 }
 
-function viewingWindow(t: Title) {
-  return t.watchType==='episode'? episodeWindow:t.watchType==='online'? onlineWindow:0
-}
-
-export function activeWatchIndex(titles: readonly Title[],finished: ReadonlySet<string>,now: number,isOnline: boolean) {
-  if(!isOnline) return -1
-  let latest=-1,latestAt=0
-  titles.forEach((t,index) => {
-    const age=now-t.lastViewedAt,window=viewingWindow(t)
-    if(t.completed===true||finished.has(t.id)||!window||age<0||age>=window) return
-    if(t.lastViewedAt>latestAt) { latest=index; latestAt=t.lastViewedAt }
-  })
-  return latest
-}
-
-export function watchLabel(t: Title,finished: ReadonlySet<string>,now: number,l: Language='ru',isOnline=false,active=false): WatchLabel|null {
+export function watchLabel(t: Title,finished: ReadonlySet<string>,now: number,l: Language='ru'): WatchLabel|null {
   const text=messages(l).activity
   if(t.completed===true||(t.completed===null&&finished.has(t.id)))
     return { status: 'completed',text: text.completed,nextAt: Infinity }
   const start=t.lastViewedAt,age=now-start
   if(!Number.isFinite(start)||start<=0||age<0)return null
   const detail=t.lastEpisode?{episode:episodeText(t.lastEpisode,l)}:{}
-  const window=viewingWindow(t)
-  if(isOnline&&active&&window&&age<window)
-    return { status: 'watching',text: text.watching,nextAt: start+window,...detail }
+  if(age<recentWindow)
+    return { status: 'recent',text: text.veryRecently,nextAt: start+recentWindow,...detail }
   const step=age<hour?minute:age<day?hour:day
   const unit=step===minute?'minute':step===hour?'hour':'day'
   const n=Math.floor(age/step)

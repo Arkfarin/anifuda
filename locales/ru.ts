@@ -3,7 +3,7 @@ const ru={
     completed: 'ДОСМОТРЕЛ',
     episode: 'Серия ',
     online: 'В сети',
-    watching: 'СЕЙЧАС СМОТРИТ',
+    veryRecently: 'СОВСЕМ НЕДАВНО',
   },
   app: {
     close: 'Закрыть',
@@ -46,7 +46,6 @@ const ru={
   },
   library: {
     recentlyWatched: 'Недавние просмотры',
-    recentRatingsUnavailable: 'Не удалось загрузить оценки недавних просмотров',
     listUnavailable: 'Список недоступен',
     retry: 'Повторить',
     more: 'Ещё',

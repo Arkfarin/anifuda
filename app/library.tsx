@@ -3,7 +3,7 @@ import {useState,useEffect,useRef} from 'react'
 import {CheckIcon,ImageIcon,StarIcon,StarFilledIcon,ReloadIcon} from '@radix-ui/react-icons'
 import {listing} from '@/lib/api'
 import {translateGenre,translateGenres} from '@/lib/genres'
-import { activeWatchIndex,resolveCompletions,watchLabel,withUserVotes,type WatchLabel } from '@/lib/recent'
+import { resolveCompletions,watchLabel,type WatchLabel } from '@/lib/recent'
 import {Picture} from './media'
 import type {Title,Profile,Language,ListResult} from '@/lib/profile'
 import {order,value,eps} from '@/lib/profile'
@@ -41,21 +41,8 @@ function WatchTag({label}:{label:WatchLabel}){
 export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
   const text=messages(l).library
   const [finished,setFinished]=useState<ReadonlySet<string>>(()=>new Set())
-  const [votes,setVotes]=useState<Title[]>([])
-  const [votesFailed,failVotes]=useState(false)
   const [now,setNow]=useState(Date.now)
   const section=useRef<HTMLElement>(null)
-  useEffect(()=>{
-    const controller=new AbortController()
-    setVotes([])
-    failVotes(false)
-    listing(p,6,0,controller.signal).then(result=>{
-      if(!controller.signal.aborted)setVotes(result.titles)
-    }).catch(()=>{
-      if(!controller.signal.aborted)failVotes(true)
-    })
-    return ()=>controller.abort()
-  },[p])
   useEffect(()=>{
     const node=section.current
     if(!node)return
@@ -74,9 +61,8 @@ export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
     }else load()
     return ()=>{observer?.disconnect();controller.abort()}
   },[p])
-  const items=withUserVotes(p.history.slice(0,6),votes)
-  const active=activeWatchIndex(p.history,finished,now,p.is_online)
-  const labels=items.map((t,i) => watchLabel(t,finished,now,l,p.is_online,active===i))
+  const items=p.history.slice(0,6).map(t=>({...t,score:null}))
+  const labels=items.map(t=>watchLabel(t,finished,now,l))
   const nextAt=Math.min(...labels.map(label=>label?.nextAt??Infinity))
   useEffect(()=>{
     if(!Number.isFinite(nextAt))return
@@ -87,7 +73,6 @@ export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
   },[nextAt,now])
   if(!p.history.length)return null
   return <section ref={section} className="recent"><h2>{text.recentlyWatched}</h2>
-    {votesFailed&&<small role="status">{text.recentRatingsUnavailable}</small>}
     <Shelves items={items} l={l} select={select} labels={labels}/></section>
 }
 export function LoadingShelf(){

@@ -35,12 +35,6 @@ function lastEpisode(t:Obj){
   // A special or fractional episode can have a different name and playlist position.
   return name||idOf(episode.position)
 }
-function watchType(t: Obj): Profile['history'][number]['watchType'] {
-  const name=str(obj(t.last_view_episode).name).replace(/\s+/g,' ')
-  if(/^(смотреть онлайн|watch online)$/i.test(name)) return 'online'
-  if(/^(?:\d+(?:[.,]\d+)?\s*(?:серия|episode)|(?:серия|episode)\s*\d+(?:[.,]\d+)?)$/i.test(name)) return 'episode'
-  return 'other'
-}
 function titles(data:unknown):Title[]{
   return arr(data).map(t=>{
     const release=obj(t.release)
@@ -49,7 +43,7 @@ function titles(data:unknown):Title[]{
       id:idOf(source.id),ru:str(source.title_ru,200)||str(source.title_original,200),en:str(source.title_original,200)||str(source.title_ru,200),
       image:asset(source.image)||asset(source.poster),year:str(String(source.year||''),8),genres:str(source.genres,300),
       episodes:number(source.episodes_total),score:number(t.my_vote??t.your_vote??release.my_vote??release.your_vote),
-      lastViewedAt:stamp(source.last_view_timestamp),lastEpisode:lastEpisode(source),watchType:watchType(source),completed:completedStatus(source.profile_list_status)
+      lastViewedAt:stamp(source.last_view_timestamp),lastEpisode:lastEpisode(source),completed:completedStatus(source.profile_list_status)
     }
   }).filter(t=>t.id&&t.ru)
 }

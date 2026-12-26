@@ -72,7 +72,7 @@ AniFuda loads large lists one page at a time for library comparisons and rating 
 
 **COMPLETED** means the profile owner marked a title as **Completed**. If Anixart omits the status from the watch history, AniFuda checks the title’s ID against the profile’s public lists.
 
-For other titles, **JUST WATCHED** appears for the first five minutes. The label then shows the elapsed time in whole minutes, hours, or days. After one calendar month, it changes to **A long time ago**. If the next month has no matching date, the cutoff falls on its last day at the same UTC time. Labels update automatically.
+For other titles, **СОВСЕМ НЕДАВНО** appears for the first five minutes after the last view; the English label is **VERY RECENTLY**. The label then shows the elapsed time in whole minutes, hours, or days. Labels update automatically. Recent titles do not display ratings.
 
 Below the timestamp, AniFuda shows the last episode watched using `last_view_episode.name`. If the name is missing, it uses the episode’s `position` when that value is positive. It hides the episode line for movies, entries labeled “Watch online,” and titles marked **COMPLETED**.
 
