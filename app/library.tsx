@@ -3,7 +3,7 @@ import {useState,useEffect,useRef} from 'react'
 import {CheckIcon,ImageIcon,StarIcon,StarFilledIcon,ReloadIcon} from '@radix-ui/react-icons'
 import {listing} from '@/lib/api'
 import {translateGenre,translateGenres} from '@/lib/genres'
-import { activeWatchIndex,resolveCompletions,watchLabel,type WatchLabel } from '@/lib/recent'
+import { activeWatchIndex,resolveCompletions,watchLabel,withUserVotes,type WatchLabel } from '@/lib/recent'
 import {Picture} from './media'
 import type {Title,Profile,Language,ListResult} from '@/lib/profile'
 import {order,value,eps} from '@/lib/profile'
@@ -13,13 +13,12 @@ type Props={p:Profile,l:Language}
 type Select={select:(item:Title)=>void}
 export function Shelves({items,l,select,labels}:{items:Title[],l:Language,labels?:(WatchLabel|null)[]}&Select){
   return <div className="shelf" style={{'--columns':Math.min(items.length,6)} as React.CSSProperties}>{items.map((t,i)=>{
-    const label=labels?.[i]
     const score=t.score!==null&&Number.isInteger(t.score)&&t.score>=1&&t.score<=5?t.score:null
-    const completedScore=label?.status==='completed'?score:null
+    const label=labels?.[i]
     return <button className="poster" key={t.id+'-'+i} onClick={()=>select(t)}>
       <span className="frame"><Picture src={t.image} fallback={<ImageIcon/>}/>
-        {label&&<WatchTag label={label} score={completedScore}/>}
-        {score!==null&&completedScore===null&&<span className="rating"><StarFilledIcon/>{score}</span>}</span>
+        {label&&<WatchTag label={label}/>}
+        {score!==null&&<span className="rating" role="img" aria-label={score+'/5'}><StarFilledIcon aria-hidden/>{score}</span>}</span>
       <strong>{t[l]}</strong><small>{[t.year,t.episodes?t.episodes+' '+eps(t.episodes,l):''].filter(Boolean).join(' · ')}</small>
     </button>})}</div>
 }
@@ -33,18 +32,30 @@ export function TitleView({item,l}:{item:Title,l:Language}){
     <a className="primary" href={'https://anixart-app.com/release/'+item.id} rel="noreferrer" target="_blank">Anixart</a></div>
   </div>
 }
-function WatchTag({label,score}:{label:WatchLabel,score:number|null}){
+function WatchTag({label}:{label:WatchLabel}){
   return <span className="watchTag" data-status={label.status}>
     {label.status==='completed'&&<CheckIcon aria-hidden/>}{label.text}
-    {score!==null&&<span className="watchScore" aria-label={score+'/5'}><StarFilledIcon aria-hidden/>{score}</span>}
     {label.episode&&<span className="watchEpisode">{label.episode}</span>}
   </span>
 }
 export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
   const text=messages(l).library
   const [finished,setFinished]=useState<ReadonlySet<string>>(()=>new Set())
+  const [votes,setVotes]=useState<Title[]>([])
+  const [votesFailed,failVotes]=useState(false)
   const [now,setNow]=useState(Date.now)
   const section=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    const controller=new AbortController()
+    setVotes([])
+    failVotes(false)
+    listing(p,6,0,controller.signal).then(result=>{
+      if(!controller.signal.aborted)setVotes(result.titles)
+    }).catch(()=>{
+      if(!controller.signal.aborted)failVotes(true)
+    })
+    return ()=>controller.abort()
+  },[p])
   useEffect(()=>{
     const node=section.current
     if(!node)return
@@ -63,7 +74,7 @@ export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
     }else load()
     return ()=>{observer?.disconnect();controller.abort()}
   },[p])
-  const items=p.history.slice(0,6)
+  const items=withUserVotes(p.history.slice(0,6),votes)
   const active=activeWatchIndex(p.history,finished,now,p.is_online)
   const labels=items.map((t,i) => watchLabel(t,finished,now,l,p.is_online,active===i))
   const nextAt=Math.min(...labels.map(label=>label?.nextAt??Infinity))
@@ -76,6 +87,7 @@ export function Recent({p,l,select}:{p:Profile,l:Language}&Select){
   },[nextAt,now])
   if(!p.history.length)return null
   return <section ref={section} className="recent"><h2>{text.recentlyWatched}</h2>
+    {votesFailed&&<small role="status">{text.recentRatingsUnavailable}</small>}
     <Shelves items={items} l={l} select={select} labels={labels}/></section>
 }
 export function LoadingShelf(){

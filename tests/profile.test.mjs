@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {address,settings,profileParam,shortDate,duration,allCount} from '../lib/profile.ts'
 import {normalize,lookup,listing} from '../lib/api.ts'
-import {render} from '../lib/card.ts'
 import {defaultProfileId} from '../lib/profile.ts'
 import {getCover,asset} from '../lib/api.ts'
 const defaults=settings(new URLSearchParams())
@@ -27,9 +26,9 @@ test('invalid IDs never trigger a network request',async t=>{
 })
 test('language and options',()=>{
   assert.equal(defaults.lang,'ru')
-  assert.equal(settings(new URLSearchParams('view=minimal')).view,'compact')
+  assert.equal(settings(new URLSearchParams('view=minimal')).view,'full')
   assert.equal(settings(new URLSearchParams('lang=auto'),'en-US').lang,'en')
-  assert.equal(settings(new URLSearchParams('accent=bad&theme=blue')).accent,'ff5833')
+  assert.deepEqual(settings(new URLSearchParams('accent=123abc&animated=false')),defaults)
   assert.equal(address('https://example.org/anifuda/?x=1#top','31',{...defaults,lang:'en'},'compact'),'https://example.org/anifuda/?profile=31&lang=en&view=compact')
   assert.equal(shortDate(Date.UTC(2021,4,1),'ru',true),'мая 2021')
   assert.equal(duration(123408,'ru'),'85 д 16 ч')
@@ -61,18 +60,6 @@ test('public count and dates',()=>{
  assert.equal(p.days[0].time,1642114200000)
  assert.equal(p.friends,33)
  assert.equal(p.social[0].url,'https://t.me/anime')
-})
-test('SVG escapes input and uses no external images',()=>{
- const svg=render({...normalize(raw),login:'<svg>&'},defaults)
- assert.ok(svg.includes('&lt;svg&gt;&amp;'))
- assert.ok(!svg.includes('href="http'))
- assert.ok(render(normalize(raw),defaults,'data:image/png;base64,AQID').includes('xlink:href="data:image/png;base64,AQID"'))
- assert.ok(!render(normalize({...raw,is_private:true}),defaults).includes('Foobar · 42'))
-})
-test('exported cards do not show online status indicators',() => {
-  const marker='<rect x="100" y="100" width="14" height="14" fill="#24ac62"'
-  assert.ok(!render(normalize({ ...raw,is_online: true }),defaults).includes(marker))
-  assert.ok(!render(normalize({ ...raw,is_online: false }),defaults).includes(marker))
 })
 test('a numeric ID loads the profile directly and preserves list pagination',async t=>{
  const calls=[]
@@ -124,19 +111,6 @@ test('SDK errors respect privacy and rate limits without retries',async t=>{
    assert.equal(fn.mock.callCount(),1)
    fn.mock.restore()
  }
-})
-test('flat SVG uses the selected accent and always shows the project brand',()=>{
- const svg=render(normalize(raw),{...defaults,accent:'126fed'})
- assert.ok(!/\s(?:rx|ry)=|<circle|Gradient|<filter/.test(svg))
- assert.ok(svg.includes('fill="#0a0a0a"'))
- assert.ok(svg.includes('#126fed'))
- assert.ok(svg.includes('>AniFuda</text>'))
-
-})
-test('hidden profiles provide no graph values in embeds',()=>{
- const hidden=render({...normalize(raw),hideStats:true},defaults)
- assert.ok(hidden.includes('Статистика скрыта'))
- assert.ok(!hidden.includes('#'+defaults.accent))
 })
 test('public profile fields, selected badge takes precedence over showcase',()=>{
   const img='https://s3.anixmirai.com/badges/a.png'

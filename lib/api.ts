@@ -42,12 +42,16 @@ function watchType(t: Obj): Profile['history'][number]['watchType'] {
   return 'other'
 }
 function titles(data:unknown):Title[]{
-  return arr(data).map(t=>obj(t.release).id?{...obj(t.release),...t,id:obj(t.release).id}:t).map(t=>({
-    id:idOf(t.id),ru:str(t.title_ru,200)||str(t.title_original,200),en:str(t.title_original,200)||str(t.title_ru,200),
-    image:asset(t.image)||asset(t.poster),year:str(String(t.year||''),8),genres:str(t.genres,300),
-    episodes:number(t.episodes_total),score:number(t.my_vote??t.your_vote),
-    lastViewedAt: stamp(t.last_view_timestamp),lastEpisode: lastEpisode(t),watchType: watchType(t),completed: completedStatus(t.profile_list_status)
-  })).filter(t=>t.id&&t.ru)
+  return arr(data).map(t=>{
+    const release=obj(t.release)
+    const source=release.id?{...release,...t,id:release.id}:t
+    return {
+      id:idOf(source.id),ru:str(source.title_ru,200)||str(source.title_original,200),en:str(source.title_original,200)||str(source.title_ru,200),
+      image:asset(source.image)||asset(source.poster),year:str(String(source.year||''),8),genres:str(source.genres,300),
+      episodes:number(source.episodes_total),score:number(t.my_vote??t.your_vote??release.my_vote??release.your_vote),
+      lastViewedAt:stamp(source.last_view_timestamp),lastEpisode:lastEpisode(source),watchType:watchType(source),completed:completedStatus(source.profile_list_status)
+    }
+  }).filter(t=>t.id&&t.ru)
 }
 function social(p:Obj){
   const list=[];
@@ -136,14 +140,14 @@ export async function lookup(raw:string,signal?:AbortSignal):Promise<Profile>{
   if(profile.id!==id)throw new Problem(502)
   return profile
 }
-// Share the first page with the Library tab for the lifetime of this profile snapshot.
+// Share first pages across tabs for the lifetime of this profile snapshot.
 const firstPages=new WeakMap<Profile,Map<number,ListResult>>()
 export async function listing(p:Profile,section:number,page:number,signal?:AbortSignal,sort=BookmarkSortType.NewToOldAddTime):Promise<ListResult>{
   const id=idOf(p.id)
   if(!id||!Number.isInteger(section)||section<1||section>6||!Number.isInteger(page)||page<0||page>9999)throw new Problem(400)
   if(p.private||p.hideStats)throw new Problem(403)
   signal?.throwIfAborted()
-  const cacheable=page===0&&section!==6&&sort===BookmarkSortType.NewToOldAddTime
+  const cacheable=page===0&&sort===BookmarkSortType.NewToOldAddTime
   const cached=cacheable&&firstPages.get(p)?.get(section)
   if(cached)return cached
   const res=section===6

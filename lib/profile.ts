@@ -1,18 +1,16 @@
 export type Language = 'ru' | 'en';
 export type View = 'full'|'compact';
 export type Theme = 'dark'|'oled'|'light'|'auto';
-export type Options = { lang: Language; theme:Theme; accent:string; view:View; animated:boolean };
+export type Options = { lang: Language; theme:Theme; view:View };
 export const defaultProfileId='1096819';
 export const defaultAccent='ff5833';
 export function settings(params: URLSearchParams, browser='ru'):Options {
   const l=(params.get('lang')||'ru').toLowerCase();
-  const mode=params.get('view'), theme=params.get('theme'), hex=params.get('accent')?.replace(/^#/,'');
+  const mode=params.get('view'), theme=params.get('theme');
   return {
     lang: (l==='auto'?browser:l).toLowerCase().startsWith('en')?'en':'ru',
-    view: mode==='compact'||mode==='minimal'?'compact':'full',
+    view: mode==='compact'?'compact':'full',
     theme:theme==='oled'||theme==='light'||theme==='auto'?theme:'dark',
-    accent:hex&&/^[0-9a-f]{6}$/i.test(hex)?hex.toLowerCase():defaultAccent,
-    animated: params.get('animated')!=='false',
   }
 }
 export function address(origin:string, profile:string|null, opts:Options, variant:View=opts.view){
@@ -22,8 +20,6 @@ export function address(origin:string, profile:string|null, opts:Options, varian
   if(opts.lang==='en')u.searchParams.set('lang','en');
   if(variant!=='full')u.searchParams.set('view',variant);
   if(opts.theme!=='dark')u.searchParams.set('theme',opts.theme);
-  if(opts.accent!==defaultAccent)u.searchParams.set('accent',opts.accent);
-  if(!opts.animated)u.searchParams.set('animated','false');
   return u.href
 }
 export const number=(x:unknown)=>typeof x==='number'&&Number.isFinite(x)&&x>=0?x:null;

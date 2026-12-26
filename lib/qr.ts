@@ -2,7 +2,7 @@ import {encode,QrCodeDataType} from 'uqr'
 import {brand} from './brand'
 import {defaultAccent} from './profile'
 
-type Signature={login:string,id:string,accent:string,light:boolean,oled?:boolean,logo:string}
+type Signature={login:string,id:string,light:boolean,oled?:boolean,logo:string}
 const unit=16
 const escapeText=(s:string)=>s.replace(/[\u0000-\u001f]/g,'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 
@@ -35,7 +35,7 @@ function caption(p:Signature,side:number,accent:string,mark:string){
 }
 
 export function profileQR(url:string,p?:Signature){
-  const color=p&&/^[\da-f]{6}$/i.test(p.accent)?p.accent:defaultAccent
+  const color=defaultAccent
   const accent=p?.light?tint(color,0,164):tint(color,96,255)
   // The logo is taken from the site's existing SVG, without embedding remote assets.
   const path=p?.logo?.match(/\sd="([MmLlHhVvZz0-9., -]+)"/)?.[1]

@@ -169,7 +169,7 @@ test('profile QR is a self-contained square with a four-module white margin',()=
   assert.notEqual(svg,profileQR(url.replace('1932711','1096819')).svg)
 })
 const logo=readFileSync(new URL('../public/favicon.svg',import.meta.url),'utf8')
-const signature={login:'A<&>B',id:'1234567',light:false,accent:'ff5833',logo}
+const signature={login:'A<&>B',id:'1234567',light:false,logo}
 const shareURL='https://example.org/profile-card/?profile='+signature.id
 test('QR export includes the signature, protects the quiet zone and escapes profile text',()=>{
   const {svg,side,height}=profileQR(shareURL,signature)
@@ -187,8 +187,8 @@ test('QR export includes the signature, protects the quiet zone and escapes prof
   }
 })
 test('QR logo moves out of dense codes and stays visible on white',()=>{
-  const short=profileQR(shareURL,{...signature,accent:'ffffff'}).svg
-  const dense=profileQR(shareURL+'&theme=light&lang=en&accent=000000&animated=false',signature).svg
+  const short=profileQR(shareURL,signature).svg
+  const dense=profileQR(shareURL+'&theme=light&lang=en',signature).svg
   const long=profileQR(shareURL,{...signature,login:'Я'.repeat(45)}).svg
   assert.match(short,/<svg x="[^"]+" y="[^"]+"[^>]*><path fill="(?!#fff)/)
   assert.ok(short.indexOf('<svg x=')<short.indexOf('<g transform='))

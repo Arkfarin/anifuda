@@ -1,6 +1,5 @@
 /* Profile shortcuts and sharing */
 .profileActions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:18px }
-.profileActions>a { flex-basis:100% }
 .profileActions button { font-size:.8125rem; min-height:36px; padding-inline:13px }
 .profileActions button:is([aria-pressed=true],[aria-expanded=true]) { border-color:var(--muted); background:var(--hover) }
 .profileActions [aria-pressed=true] svg { color:var(--accent) }
@@ -132,7 +131,6 @@
   .pairs :is(th,td) { padding-inline:3px }
   .pairs .frame { width:28px }
   .shareForm>.switch:first-child button { padding-inline:2px; font-size:.75rem }
-  .shareForm>.switch:first-child button:nth-child(3) { flex:1.25 }
 }
 @media(max-width:380px) {
   .profileActions button { padding-inline:10px }

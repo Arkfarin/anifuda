@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import type {CSSProperties,FormEvent,ReactNode} from 'react'
+import type {FormEvent,ReactNode} from 'react'
 import {
   DrawingPinIcon,DrawingPinFilledIcon,ColumnsIcon,ArrowLeftIcon,CalendarIcon, PersonIcon, GitHubLogoIcon, CheckIcon, ChevronDownIcon, Cross2Icon,
   GlobeIcon, LockClosedIcon, MagnifyingGlassIcon, MixerHorizontalIcon, ReloadIcon, Share1Icon
@@ -206,12 +206,11 @@ export default function App(){
   }
   const find=text.app.openById,label=text.app.profileId,share=text.app.share
   const dialogName=popup==='style'?text.app.appearance:popup==='share'?share:text.app.animeDetails
-  const css={'--accent':'#'+o.accent} as CSSProperties
   const loading=<HeaderSkeleton l={o.lang} embed={embed}/>
   const message=error?<div className="error" role="alert"><h2>{explain(error,o.lang)}</h2><div>{![400,404,410].includes(error)&&<button className="primary" onClick={()=>retry(trial+1)}><ReloadIcon/>{text.app.retry}</button>}
     {!embed&&current===null&&pinned&&<button className="subtle" onClick={togglePin}>{text.app.unpin}</button>}
     {!embed&&current!==null&&<button className="subtle" onClick={()=>go(null)}>{text.app.home}</button>}</div></div>:loading
-  return <div className={'app '+(embed?'embed ':'')+(o.animated?'animated':'')} style={css} data-theme={o.theme}>
+  return <div className={'app '+(embed?'embed':'')} data-theme={o.theme}>
     {embed?p?<Embed origin={origin} o={o} p={p} variant={o.view}/>:message:<>
     <a className="skip" href="#content">{text.app.skipToProfile}</a>
     <header><div className="wrap top">
