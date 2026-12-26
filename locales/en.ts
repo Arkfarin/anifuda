@@ -3,7 +3,7 @@ const en={
     completed: 'COMPLETED',
     episode: 'Episode ',
     online: 'Online',
-    watching: 'WATCHING NOW',
+    veryRecently: 'VERY RECENTLY',
   },
   app: {
     close: 'Close',
@@ -46,7 +46,6 @@ const en={
   },
   library: {
     recentlyWatched: 'Recently watched',
-    recentRatingsUnavailable: 'Could not load ratings for recent titles',
     listUnavailable: 'List unavailable',
     retry: 'Retry',
     more: 'Load more',
