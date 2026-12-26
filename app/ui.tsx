@@ -85,14 +85,16 @@ function ProfileView({p,o,select,pinned,togglePin,pinFailed}:ViewProps){
   return <>
     <ProfileHeader p={p} o={o}>
       <div className="profileActions">
-        <button className="subtle" onClick={togglePin} aria-pressed={fixed}
-          title={fixed?t.app.unpinFromHome:t.app.openProfileOnHome}>
-          {fixed?<DrawingPinFilledIcon/>:<DrawingPinIcon/>}
-          {fixed?t.app.unpin:t.app.pin}
-        </button>
-        {!p.private&&!p.hideStats&&<button className="subtle" aria-expanded={comparing} onClick={()=>compare(!comparing)}>
-          {comparing?<ArrowLeftIcon/>:<ColumnsIcon/>}{comparing?t.app.backToProfile:t.app.compare}
-        </button>}
+        <div className="profileActionRow">
+          <button className="subtle" onClick={togglePin} aria-pressed={fixed}
+            title={fixed?t.app.unpinFromHome:t.app.openProfileOnHome}>
+            {fixed?<DrawingPinFilledIcon/>:<DrawingPinIcon/>}
+            {fixed?t.app.unpin:t.app.pin}
+          </button>
+          {!p.private&&!p.hideStats&&<button className="subtle" aria-expanded={comparing} onClick={()=>compare(!comparing)}>
+            {comparing?<ArrowLeftIcon/>:<ColumnsIcon/>}{comparing?t.app.backToProfile:t.app.compare}
+          </button>}
+        </div>
         <a className="subtle" href={`https://anixart-app.com/profile/${p.id}`} target="_blank" rel="noreferrer">
           <AnixartMark/>{t.app.openAnixart}
         </a>
