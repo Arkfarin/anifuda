@@ -39,9 +39,8 @@ export function quantity(n:number,l:Language,forms:string[],en:string){
 export const eps=(n:number,l:Language)=>quantity(n,l,['эпизод','эпизода','эпизодов'],'episode')
 export function duration(n:number|null,l:Language){
   if(n===null)return '—';
-  const m=Math.floor(n),h=Math.floor(m/60),d=Math.floor(h/24);
-  const unit=l==='ru'?[' д',' ч',' мин']:['d','h','m'];
-  return d?d+unit[0]+' '+h%24+unit[1]:h?h+unit[1]+' '+m%60+unit[2]:m+unit[2]
+  const h=Math.round(n/60);
+  return h+(l==='ru'?' ч':'h')
 }
 export function shortDate(n:number,l:Language,month=false){
   if(month&&l==='ru'){const d=new Date(n);return ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'][d.getUTCMonth()]+' '+d.getUTCFullYear()}
